@@ -4,6 +4,7 @@ import 'package:urclinic_clinic_app/features/appointments/domain/entities/catalo
 import 'package:urclinic_clinic_app/features/appointments/domain/entities/clinic_profile.dart';
 import 'package:urclinic_clinic_app/features/appointments/domain/entities/schedule.dart';
 import 'package:urclinic_clinic_app/features/branches/domain/entities/branch.dart';
+import 'package:urclinic_clinic_app/features/emergency/domain/entities/emergency_request.dart';
 import 'package:urclinic_clinic_app/features/offers/domain/entities/ad_request.dart';
 import 'package:urclinic_clinic_app/features/offers/domain/entities/offer.dart';
 
@@ -21,7 +22,7 @@ final class ClinicWorkspace {
     required this.appointments,
     required this.blocked,
     required this.newBookings,
-    required this.hasEmergencies,
+    this.emergencies = const [],
     this.phoneBookings = const [],
     this.profiles = const {},
     this.departments = const {},
@@ -38,7 +39,7 @@ final class ClinicWorkspace {
   final List<Appointment> phoneBookings;
   final List<BlockedStart> blocked;
   final Set<String> newBookings;
-  final bool hasEmergencies;
+  final List<EmergencyRequest> emergencies;
 
   /// «ملف العيادة» of each branch, by branch id.
   final Map<String, ProfileData> profiles;
@@ -107,6 +108,17 @@ final class ClinicWorkspace {
     }).toList()..sort((a, b) => a.at.compareTo(b.at));
   }
 
+  /// A branch's emergency requests sent on [day], newest first (R56).
+  List<EmergencyRequest> emergenciesOf(String branchId, DateTime day) =>
+      [
+        for (final request in emergencies)
+          if (request.branchId == branchId && isSameDay(request.at, day))
+            request,
+      ]..sort((a, b) {
+        final byTime = b.at.compareTo(a.at);
+        return byTime != 0 ? byTime : b.number.compareTo(a.number);
+      });
+
   /// How many of a branch's times are closed on [day].
   int closedTimesOn(String branchId, DateTime day) => blocked
       .where((slot) => slot.branchId == branchId && isSameDay(slot.date, day))
@@ -117,6 +129,7 @@ final class ClinicWorkspace {
     List<Appointment>? appointments,
     List<Appointment>? phoneBookings,
     List<BlockedStart>? blocked,
+    List<EmergencyRequest>? emergencies,
     Map<String, ProfileData>? profiles,
     Map<String, List<Speciality>>? departments,
     Map<String, List<DoctorProfile>>? doctors,
@@ -128,7 +141,7 @@ final class ClinicWorkspace {
     phoneBookings: phoneBookings ?? this.phoneBookings,
     blocked: blocked ?? this.blocked,
     newBookings: newBookings,
-    hasEmergencies: hasEmergencies,
+    emergencies: emergencies ?? this.emergencies,
     profiles: profiles ?? this.profiles,
     departments: departments ?? this.departments,
     doctors: doctors ?? this.doctors,

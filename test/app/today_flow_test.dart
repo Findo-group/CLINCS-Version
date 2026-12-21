@@ -55,7 +55,7 @@ void main() {
     expect(find.text('٨'), findsOneWidget);
     expect(find.text('ملغية اليوم'), findsOneWidget);
     expect(find.text('خالد العنزي'), findsOneWidget);
-    expect(find.text('طلب #٣١٢، قبل ٤ دقائق'), findsOneWidget);
+    expect(find.text('رقم ٣١٢، ٢:١٦ مساءً'), findsOneWidget);
     expect(find.text('الآن، ٢:٢٠ مساءً'), findsOneWidget);
     // Cancelled appointments leave the list (R64).
     expect(find.text('بدر الفضلي'), findsNothing);
@@ -108,7 +108,7 @@ void main() {
   ) async {
     await start(tester);
     await tap(tester, find.text('نورة العجمي'));
-    expect(find.text('موعد #١٠٣١'), findsOneWidget);
+    expect(find.text('موعد ١٠٣١'), findsOneWidget);
     expect(find.text('تابع لصاحب الحساب: سالم العجمي (ابنة)'), findsOneWidget);
     expect(find.text('رقم التواصل'), findsOneWidget);
     expect(find.text('رقم صاحب الحساب'), findsOneWidget);

@@ -225,7 +225,7 @@ void main() {
       await tapText(tester, 'أخرى');
 
       expect(find.text('من الإدارة'), findsOneWidget);
-      expect(find.text('طلب طوارئ جديد #٣١٢'), findsOneWidget);
+      expect(find.text('طلب طوارئ جديد ٣١٢'), findsOneWidget);
       expect(find.text('خالد العنزي متوجّه للفرع الحين.'), findsOneWidget);
       expect(find.text('من ١١ إلى ١٧ ديسمبر.'), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -235,7 +235,7 @@ void main() {
       await start(tester);
       await openBell(tester);
       await tapText(tester, 'أخرى');
-      await tapText(tester, 'طلب طوارئ جديد #٣١٢');
+      await tapText(tester, 'طلب طوارئ جديد ٣١٢');
       expect(find.byType(EmergencyPage), findsOneWidget);
     });
 

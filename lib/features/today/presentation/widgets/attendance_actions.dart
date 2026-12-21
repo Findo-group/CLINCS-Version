@@ -65,6 +65,8 @@ class AttendanceActions extends StatelessWidget {
           size: AppButtonSize.small,
           expand: false,
           disabledReason: disabledReason,
+          showDisabledReason: false,
+
           onPressed: () => _undo(context.read<TodayCubit>(), context),
         ),
       );
@@ -75,6 +77,8 @@ class AttendanceActions extends StatelessWidget {
       size: AppButtonSize.small,
       expand: stretch,
       disabledReason: disabledReason,
+      showDisabledReason: false,
+
       onPressed: () => _mark(context, AppointmentStatus.attended),
     );
     final notAttended = AppButton(
@@ -83,6 +87,8 @@ class AttendanceActions extends StatelessWidget {
       size: AppButtonSize.small,
       expand: stretch,
       disabledReason: disabledReason,
+      showDisabledReason: false,
+
       onPressed: () => _mark(context, AppointmentStatus.notAttended),
     );
     if (stretch) {

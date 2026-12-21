@@ -158,6 +158,7 @@ class TodayPage extends StatelessWidget {
                 appointment: a,
                 now: now,
                 markedIds: state.marked.keys.toSet(),
+                stretchActions: true,
               ),
             ],
           ],

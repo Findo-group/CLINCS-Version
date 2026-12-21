@@ -70,7 +70,7 @@ void main() {
     final first = tester.getTopLeft(find.text('خالد العنزي'));
     final second = tester.getTopLeft(find.text('جود العازمي'));
     expect(first.dy, lessThan(second.dy));
-    expect(find.text('طلب #٣١٢، ٢:١٦ مساءً'), findsOneWidget);
+    expect(find.text('رقم ٣١٢، ٢:١٦ مساءً'), findsOneWidget);
     expect(find.text('تابع لصاحب الحساب: ناصر العازمي (ابنة)'), findsOneWidget);
     expect(inPage('جديد'), findsNWidgets(2));
     expect(inPage('وصل'), findsNWidgets(3));

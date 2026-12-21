@@ -13,6 +13,7 @@ final class TodayState extends Equatable {
     this.closedSlots = 0,
     this.marked = const {},
     this.savingAttendance = const {},
+    this.savingEmergency = const {},
     this.clockRevision = 0,
     this.busy = false,
     this.failure,
@@ -32,6 +33,9 @@ final class TodayState extends Equatable {
   /// keeps its «تراجع» (canvas Today, Attendance).
   final Map<String, AppointmentStatus> marked;
   final Set<String> savingAttendance;
+
+  /// Emergency requests whose mark is on its way: their buttons wait.
+  final Set<String> savingEmergency;
   final int clockRevision;
 
   /// A cancel or "open the time" request is on its way.
@@ -84,6 +88,7 @@ final class TodayState extends Equatable {
     int? closedSlots,
     Map<String, AppointmentStatus>? marked,
     Set<String>? savingAttendance,
+    Set<String>? savingEmergency,
     int? clockRevision,
     bool? busy,
     Failure? failure,
@@ -95,6 +100,7 @@ final class TodayState extends Equatable {
     closedSlots: closedSlots ?? this.closedSlots,
     marked: marked ?? this.marked,
     savingAttendance: savingAttendance ?? this.savingAttendance,
+    savingEmergency: savingEmergency ?? this.savingEmergency,
     clockRevision: clockRevision ?? this.clockRevision,
     busy: busy ?? this.busy,
     failure: failure,
@@ -109,6 +115,7 @@ final class TodayState extends Equatable {
     closedSlots,
     marked,
     savingAttendance,
+    savingEmergency,
     clockRevision,
     busy,
     failure,

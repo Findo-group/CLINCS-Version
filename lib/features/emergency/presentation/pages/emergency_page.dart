@@ -34,6 +34,7 @@ class EmergencyPage extends StatelessWidget {
     required this.onMark,
     required this.onRetry,
     this.failure,
+    this.saving = const {},
     super.key,
   });
 
@@ -43,6 +44,9 @@ class EmergencyPage extends StatelessWidget {
   final Failure? failure;
   final List<EmergencyRequest> requests;
   final EmergencyService service;
+
+  /// Requests whose mark is on its way: their buttons are disabled.
+  final Set<String> saving;
 
   /// Saves the switch as a draft; returns the failure, if any.
   final Future<Failure?> Function({required bool on}) onToggle;
@@ -148,7 +152,12 @@ class EmergencyPage extends StatelessWidget {
       heading,
       GroupedCard(
         children: [
-          for (final r in requests) _RequestRow(request: r, onMark: onMark),
+          for (final r in requests)
+            _RequestRow(
+              request: r,
+              saving: saving.contains(r.id),
+              onMark: onMark,
+            ),
         ],
       ),
       Padding(
@@ -261,9 +270,16 @@ class _ServiceCard extends StatelessWidget {
 /// dependant, the contact number and its state. A new one has «وصل» and
 /// «ما وصل»; a marked one has «تراجع».
 class _RequestRow extends StatelessWidget {
-  const _RequestRow({required this.request, required this.onMark});
+  const _RequestRow({
+    required this.request,
+    required this.saving,
+    required this.onMark,
+  });
 
   final EmergencyRequest request;
+
+  /// The mark is on its way: the buttons stay, disabled, with no text.
+  final bool saving;
   final Future<Failure?> Function(String id, EmergencyStatus status) onMark;
 
   @override
@@ -271,6 +287,8 @@ class _RequestRow extends StatelessWidget {
     final texts = context.texts;
     final format = AppFormat.of(context);
     final r = request;
+    // Spoken only when a disabled button is touched (plan §4).
+    final disabledReason = saving ? 'common_loading'.tr() : null;
     final (label, tone) = switch (r.status) {
       EmergencyStatus.newRequest => (
         'emerg_status_new'.tr(),
@@ -354,6 +372,8 @@ class _RequestRow extends StatelessWidget {
                     label: 'today_emergency_arrived'.tr(),
                     variant: AppButtonVariant.success,
                     size: AppButtonSize.medium,
+                    disabledReason: disabledReason,
+                    showDisabledReason: false,
                     onPressed: () => _mark(context, EmergencyStatus.arrived),
                   ),
                 ),
@@ -362,6 +382,8 @@ class _RequestRow extends StatelessWidget {
                     label: 'today_emergency_not_arrived'.tr(),
                     variant: AppButtonVariant.neutral,
                     size: AppButtonSize.medium,
+                    disabledReason: disabledReason,
+                    showDisabledReason: false,
                     onPressed: () => _mark(context, EmergencyStatus.notArrived),
                   ),
                 ),
@@ -375,6 +397,8 @@ class _RequestRow extends StatelessWidget {
                 variant: AppButtonVariant.tertiary,
                 size: AppButtonSize.small,
                 expand: false,
+                disabledReason: disabledReason,
+                showDisabledReason: false,
                 onPressed: () => _undo(context),
               ),
             ),

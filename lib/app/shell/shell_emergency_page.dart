@@ -28,6 +28,7 @@ class ShellEmergencyPage extends StatelessWidget {
       status: state.status,
       failure: state.failure,
       requests: state.emergencies,
+      saving: state.savingEmergency,
       service: branch,
       onToggle: context.read<BranchCubit>().setEmergency,
       onMark: today.setEmergency,

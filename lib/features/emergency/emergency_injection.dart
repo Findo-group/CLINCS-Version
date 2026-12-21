@@ -7,7 +7,7 @@ import 'package:urclinic_clinic_app/features/workspace/data/datasources/bootstra
 void registerEmergencyDependencies(GetIt sl) {
   sl
     ..registerLazySingleton<EmergencyRemoteDataSource>(
-      () => BootstrapEmergencyDataSource(sl()),
+      () => BootstrapEmergencyDataSource(sl(), sl(), sl()),
     )
     ..registerLazySingleton<EmergencyRepository>(
       () => EmergencyRepositoryImpl(sl()),

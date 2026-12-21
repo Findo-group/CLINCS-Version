@@ -9,6 +9,8 @@ import 'package:urclinic_clinic_app/features/appointments/domain/entities/catalo
 import 'package:urclinic_clinic_app/features/appointments/domain/entities/clinic_profile.dart';
 import 'package:urclinic_clinic_app/features/branches/data/models/branch_model.dart';
 import 'package:urclinic_clinic_app/features/branches/domain/entities/branch.dart';
+import 'package:urclinic_clinic_app/features/emergency/data/models/emergency_model.dart';
+import 'package:urclinic_clinic_app/features/emergency/domain/entities/emergency_request.dart';
 import 'package:urclinic_clinic_app/features/offers/data/models/ad_request_model.dart';
 import 'package:urclinic_clinic_app/features/offers/data/models/offer_model.dart';
 import 'package:urclinic_clinic_app/features/offers/domain/entities/ad_request.dart';
@@ -91,6 +93,25 @@ final class WorkspaceRemoteDataSource {
       for (final a in appointments) a.id == appointment.id ? appointment : a,
     ],
   );
+
+  /// One emergency request of the snapshot, as the last load saw it.
+  Future<EmergencyRequest> emergency(String id, {bool refresh = false}) async {
+    for (final request in (await load(refresh: refresh)).emergencies) {
+      if (request.id == id) return request;
+    }
+    throw const ApiException(statusCode: 404);
+  }
+
+  /// Puts a changed emergency request in the snapshot.
+  void replaceEmergency(EmergencyRequest request) {
+    final snapshot = _snapshot;
+    if (snapshot == null) return;
+    _snapshot = snapshot.copyWith(
+      emergencies: List.unmodifiable([
+        for (final r in snapshot.emergencies) r.id == request.id ? request : r,
+      ]),
+    );
+  }
 
   /// Keep an attendance receipt if an overlapping bootstrap still echoes
   /// the revision that the write replaced.
@@ -417,7 +438,11 @@ final class WorkspaceRemoteDataSource {
             body['newBookings'],
           ).whereType<int>().map((id) => id.toString()),
         ),
-        hasEmergencies: _items(body['emergencies']).isNotEmpty,
+        emergencies: List.unmodifiable(
+          _items(
+            body['emergencies'],
+          ).map(EmergencyModel.fromApi).whereType<EmergencyRequest>(),
+        ),
         profiles: Map.unmodifiable({
           for (final (:id, :row) in rows)
             id.toString(): ProfileData(

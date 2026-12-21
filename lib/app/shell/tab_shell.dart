@@ -84,6 +84,9 @@ class _TabBar extends StatelessWidget {
       ),
     );
     return AppTabBar(
+      // `.tr()` alone does not subscribe this widget to the language, so it
+      // is read here: the labels follow a language change at once.
+      key: ValueKey(context.locale.languageCode),
       semanticLabel: 'shell_nav_label'.tr(),
       currentIndex: navigationShell.currentIndex,
       onSelect: (index) => navigationShell.goBranch(

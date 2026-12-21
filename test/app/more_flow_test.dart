@@ -167,7 +167,7 @@ void main() {
       expect(inPage<PatientsPage>('مرتبين بالاسم'), findsOneWidget);
       expect(find.text('ابحث باسم المريض أو رقم التلفون'), findsOneWidget);
       expect(find.text('أحمد البلوشي'), findsOneWidget);
-      expect(find.text('عدد المواعيد: ١'), findsWidgets);
+      expect(find.text('عدد المواعيد'), findsWidgets);
     });
 
     testWidgets('a dependant shows who they depend on', (tester) async {
@@ -183,7 +183,8 @@ void main() {
       await tester.enterText(find.byType(TextField), 'مريم');
       await tester.pumpAndSettle();
       expect(inPage<PatientsPage>('مريض واحد'), findsOneWidget);
-      expect(find.text('عدد المواعيد: ٢'), findsOneWidget);
+      expect(find.text('عدد المواعيد'), findsOneWidget);
+      expect(inPage<PatientsPage>('٢'), findsOneWidget);
 
       await tester.enterText(find.byType(TextField), '٥٠٠٠٢٥٧٤');
       await tester.pumpAndSettle();

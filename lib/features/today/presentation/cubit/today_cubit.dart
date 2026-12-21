@@ -90,11 +90,7 @@ class TodayCubit extends Cubit<TodayState> implements AppointmentActions {
     final changes = _changeRevision;
     final schedule = await _appointments.today(branchId);
     if (isClosed || revision != _loadRevision) return;
-    final requests = switch (await _emergencies.today(branchId)) {
-      Err(failure: ServerFailure(statusCode: 501)) =>
-        const Ok<List<EmergencyRequest>>([]),
-      final result => result,
-    };
+    final requests = await _emergencies.today(branchId);
     if (isClosed || revision != _loadRevision) return;
     switch ((schedule, requests)) {
       case (Ok(value: final day), Ok(value: final emergencies)):
@@ -130,6 +126,8 @@ class TodayCubit extends Cubit<TodayState> implements AppointmentActions {
     final changes = _changeRevision;
     final revision = _loadRevision;
     final result = await _appointments.today(branchId, refresh: fromServer);
+    // The snapshot is fresh now, so this reads the new requests with it.
+    final requests = await _emergencies.today(branchId);
     if (isClosed || revision != _loadRevision) return;
     if (changes != _changeRevision) return;
     if (result case Ok(value: final day)) {
@@ -137,6 +135,12 @@ class TodayCubit extends Cubit<TodayState> implements AppointmentActions {
         state.copyWith(
           appointments: day.appointments,
           closedSlots: day.closedSlots,
+          // A mark on its way keeps what the screen shows until it ends.
+          emergencies:
+              requests is Ok<List<EmergencyRequest>> &&
+                  state.savingEmergency.isEmpty
+              ? requests.value
+              : null,
         ),
       );
     }
@@ -207,18 +211,35 @@ class TodayCubit extends Cubit<TodayState> implements AppointmentActions {
     };
   }
 
-  /// "Arrived" / "Not arrived", or back to new (R71).
+  /// "Arrived" / "Not arrived", or back to new (R71). The row changes when
+  /// the server has saved it; its buttons wait until then.
   Future<Failure?> setEmergency(String id, EmergencyStatus status) async {
-    final index = state.emergencies.indexWhere((r) => r.id == id);
-    if (index < 0) return null;
-    final before = state.emergencies[index];
-    _replaceRequest(before.copyWith(status: status));
-    final result = await _emergencies.setStatus(id, status);
-    if (result case Err(:final failure)) {
-      _replaceRequest(before);
-      return failure;
+    if (!state.emergencies.any((r) => r.id == id) ||
+        state.savingEmergency.contains(id)) {
+      return null;
     }
-    return null;
+    final revision = _branchRevision;
+    emit(state.copyWith(savingEmergency: {...state.savingEmergency, id}));
+    final result = await _emergencies.setStatus(id, status);
+    if (isClosed || revision != _branchRevision) return null;
+    final saving = {...state.savingEmergency}..remove(id);
+    switch (result) {
+      case Ok(value: final saved):
+        emit(
+          state.copyWith(
+            emergencies: [
+              for (final r in state.emergencies) r.id == id ? saved : r,
+            ],
+            savingEmergency: saving,
+          ),
+        );
+        return null;
+      case Err(:final failure):
+        emit(state.copyWith(savingEmergency: saving));
+        // A conflict means what is shown is out of date: the day reloads.
+        if (failure is ConflictFailure) refresh(fromServer: true).ignore();
+        return failure;
+    }
   }
 
   /// Cancels with the reason the holder will read (R17).
@@ -312,12 +333,4 @@ class TodayCubit extends Cubit<TodayState> implements AppointmentActions {
       ),
     );
   }
-
-  void _replaceRequest(EmergencyRequest request) => emit(
-    state.copyWith(
-      emergencies: [
-        for (final r in state.emergencies) r.id == request.id ? request : r,
-      ],
-    ),
-  );
 }

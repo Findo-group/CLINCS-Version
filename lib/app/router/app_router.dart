@@ -32,72 +32,71 @@ import 'package:urclinic_clinic_app/features/today/presentation/pages/attendance
 /// user moves between them (decision 13).
 ///
 /// While signed out only the auth screens open ([authRedirect]).
-GoRouter buildAppRouter({
-  required SessionCubit session,
-  Listenable? refresh,
-}) => GoRouter(
-  initialLocation: AppRoutes.today,
-  refreshListenable: refresh ?? StreamListenable(session.stream),
-  redirect: (context, state) => authRedirect(session.state, state.uri),
-  routes: [
-    ...buildAuthRoutes(),
-    StatefulShellRoute(
-      builder: (context, state, shell) => TabShell(navigationShell: shell),
-      navigatorContainerBuilder: (context, shell, children) =>
-          TabSwitcher(currentIndex: shell.currentIndex, children: children),
-      branches: [
-        _tab(
-          AppRoutes.today,
-          (_) => const ShellTodayPage(),
-          pages: [_attendance, _allAppointments],
-        ),
-        _tab(
-          AppRoutes.schedule,
-          (_) => const ShellSchedulePage(),
-          pages: [
-            GoRoute(
-              path: AppRoutes.phoneBooking,
-              builder: (context, state) => PhoneBookingPage(
-                args: state.extra! as PhoneBookingArgs,
-                now: sl<Clock>().now,
-              ),
+GoRouter buildAppRouter({required SessionCubit session, Listenable? refresh}) =>
+    GoRouter(
+      initialLocation: AppRoutes.today,
+      refreshListenable: refresh ?? StreamListenable(session.stream),
+      redirect: (context, state) => authRedirect(session.state, state.uri),
+      routes: [
+        ...buildAuthRoutes(),
+        StatefulShellRoute(
+          builder: (context, state, shell) => TabShell(navigationShell: shell),
+          navigatorContainerBuilder: (context, shell, children) =>
+              TabSwitcher(currentIndex: shell.currentIndex, children: children),
+          branches: [
+            _tab(
+              AppRoutes.today,
+              (_) => const ShellTodayPage(),
+              pages: [_attendance, _allAppointments],
             ),
-          ],
-        ),
-        _tab(AppRoutes.emergency, (_) => const ShellEmergencyPage()),
-        _tab(
-          AppRoutes.more,
-          (_) => const ShellMorePage(),
-          pages: [
-            _attendance,
-            GoRoute(
-              path: AppRoutes.patients,
-              builder: (context, state) => const ShellPatientsPage(),
-            ),
-            _allAppointments,
-            _doctors(AppRoutes.more),
-            _times(),
-            GoRoute(
-              path: AppRoutes.offers,
-              builder: (context, state) => const ShellOffersPage(),
-              routes: [
+            _tab(
+              AppRoutes.schedule,
+              (_) => const ShellSchedulePage(),
+              pages: [
                 GoRoute(
-                  path: AppRoutes.offerForm,
-                  builder: (context, state) =>
-                      ShellOfferFormPage(args: state.extra! as OfferFormArgs),
+                  path: AppRoutes.phoneBooking,
+                  builder: (context, state) => PhoneBookingPage(
+                    args: state.extra! as PhoneBookingArgs,
+                    now: sl<Clock>().now,
+                  ),
                 ),
+              ],
+            ),
+            _tab(AppRoutes.emergency, (_) => const ShellEmergencyPage()),
+            _tab(
+              AppRoutes.more,
+              (_) => const ShellMorePage(),
+              pages: [
+                _attendance,
                 GoRoute(
-                  path: AppRoutes.adRequest,
-                  builder: (context, state) => const ShellAdRequestPage(),
+                  path: AppRoutes.patients,
+                  builder: (context, state) => const ShellPatientsPage(),
+                ),
+                _allAppointments,
+                _doctors(AppRoutes.more),
+                _times(),
+                GoRoute(
+                  path: AppRoutes.offers,
+                  builder: (context, state) => const ShellOffersPage(),
+                  routes: [
+                    GoRoute(
+                      path: AppRoutes.offerForm,
+                      builder: (context, state) => ShellOfferFormPage(
+                        args: state.extra! as OfferFormArgs,
+                      ),
+                    ),
+                    GoRoute(
+                      path: AppRoutes.adRequest,
+                      builder: (context, state) => const ShellAdRequestPage(),
+                    ),
+                  ],
                 ),
               ],
             ),
           ],
         ),
       ],
-    ),
-  ],
-);
+    );
 
 /// Opened from the counter on Today and from «المزيد».
 final _attendance = GoRoute(

@@ -15,6 +15,7 @@ final class EmergencyRequest extends Equatable {
     this.holderName,
     this.holderRelation,
     this.phone,
+    this.version,
   });
 
   final String id;
@@ -31,19 +32,24 @@ final class EmergencyRequest extends Equatable {
   /// The holder's number (R57).
   final String? phone;
 
+  /// The server's revision of the request, sent back with a change.
+  final String? version;
+
   bool get isNew => status == EmergencyStatus.newRequest;
 
-  EmergencyRequest copyWith({EmergencyStatus? status}) => EmergencyRequest(
-    id: id,
-    number: number,
-    branchId: branchId,
-    at: at,
-    status: status ?? this.status,
-    patientName: patientName,
-    holderName: holderName,
-    holderRelation: holderRelation,
-    phone: phone,
-  );
+  EmergencyRequest copyWith({EmergencyStatus? status, String? version}) =>
+      EmergencyRequest(
+        id: id,
+        number: number,
+        branchId: branchId,
+        at: at,
+        status: status ?? this.status,
+        patientName: patientName,
+        holderName: holderName,
+        holderRelation: holderRelation,
+        phone: phone,
+        version: version ?? this.version,
+      );
 
   @override
   List<Object?> get props => [
@@ -56,5 +62,6 @@ final class EmergencyRequest extends Equatable {
     holderName,
     holderRelation,
     phone,
+    version,
   ];
 }

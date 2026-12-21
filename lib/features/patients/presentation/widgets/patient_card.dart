@@ -7,9 +7,9 @@ import 'package:urclinic_clinic_app/core/text/bidi_isolate.dart';
 import 'package:urclinic_clinic_app/features/appointments/domain/entities/appointment.dart';
 import 'package:urclinic_clinic_app/features/appointments/domain/entities/patient.dart';
 
-/// One patient of «المرضى» (canvas Patients): the initial, the name, who
-/// they depend on, gender, birth date and phone, and how often they came
-/// (R58). A dependant is purple, as in Today.
+/// One patient of «المرضى» (canvas Patients): the name, who they depend on,
+/// then a grid of labelled facts: birth date, phone, how many appointments
+/// and the last one (R58). A dependant's line is purple, as in Today.
 class PatientCard extends StatelessWidget {
   const PatientCard({required this.patient, super.key});
 
@@ -20,22 +20,24 @@ class PatientCard extends StatelessWidget {
     final colors = context.colors;
     final texts = context.texts;
     final format = AppFormat.of(context);
-    final dependant = patient.isDependant;
-    final fill = dependant ? colors.phoneSoft : colors.primarySoft;
-    final ink = dependant ? colors.phone : context.scheme.primary;
     final holder = {
       'holder': BidiIsolate.auto(patient.holderName ?? ''),
       'relation': patient.holderRelation ?? '',
     };
+    // Two to a row; a fact the patient has no value for is left out.
     final facts = [
-      if (patient.gender != null)
-        switch (patient.gender!) {
-          Gender.male => 'gender_male'.tr(),
-          Gender.female => 'gender_female'.tr(),
-        },
       if (patient.birthDate != null)
-        format.date(patient.birthDate!, withYear: true),
-      if (patient.phone.isNotEmpty) format.phone(patient.phone),
+        (
+          label: 'appt_birth_date'.tr(),
+          value: format.date(patient.birthDate!, withYear: true),
+        ),
+      if (patient.phone.isNotEmpty)
+        (label: 'patients_phone'.tr(), value: format.phone(patient.phone)),
+      (label: 'patients_bookings'.tr(), value: format.number(patient.bookings)),
+      (
+        label: 'patients_last'.tr(),
+        value: format.date(patient.lastAt, withWeekday: true),
+      ),
     ];
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -51,85 +53,66 @@ class PatientCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: AppSpacing.s10,
           children: [
-            Row(
+            Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: AppSpacing.s12,
-              children: [
-                ExcludeSemantics(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: fill,
-                      shape: BoxShape.circle,
-                    ),
-                    child: SizedBox.square(
-                      dimension: 40,
-                      child: Center(
-                        child: Text(
-                          patient.name.characters.first,
-                          style: texts.bodyLarge.copyWith(
-                            color: ink,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: AppSpacing.s2,
-                    children: [
-                      Text(
-                        patient.name,
-                        style: texts.bodyLarge.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      if (dependant)
-                        Text(
-                          patient.gender == Gender.female
-                              ? 'patients_dependant_female'.tr(
-                                  namedArgs: holder,
-                                )
-                              : 'patients_dependant_male'.tr(namedArgs: holder),
-                          style: texts.caption.copyWith(color: colors.phone),
-                        ),
-                      if (facts.isNotEmpty)
-                        Text(
-                          facts.join(' · '),
-                          style: texts.caption.copyWith(color: colors.muted),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            Divider(height: 1, color: colors.neutralSoft),
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              spacing: AppSpacing.s12,
-              runSpacing: AppSpacing.s2,
+              spacing: AppSpacing.s2,
               children: [
                 Text(
-                  'patients_bookings'.tr(
-                    namedArgs: {'count': format.number(patient.bookings)},
+                  patient.name,
+                  style: texts.bodyLarge.copyWith(
+                    color: colors.navy,
+                    fontWeight: FontWeight.w600,
                   ),
-                  style: texts.caption,
                 ),
-                Text(
-                  'patients_last'.tr(
-                    namedArgs: {
-                      'date': format.date(patient.lastAt),
-                      'time': format.time(patient.lastAt),
-                    },
+                if (patient.isDependant)
+                  Text(
+                    patient.gender == Gender.female
+                        ? 'patients_dependant_female'.tr(namedArgs: holder)
+                        : 'patients_dependant_male'.tr(namedArgs: holder),
+                    style: texts.caption.copyWith(color: colors.phone),
                   ),
-                  style: texts.caption.copyWith(color: colors.muted),
-                ),
               ],
             ),
+            for (var i = 0; i < facts.length; i += 2)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: AppSpacing.s12,
+                children: [
+                  Expanded(child: _Fact(facts[i])),
+                  Expanded(
+                    child: i + 1 < facts.length
+                        ? _Fact(facts[i + 1])
+                        : const SizedBox.shrink(),
+                  ),
+                ],
+              ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// A small muted label over its value.
+class _Fact extends StatelessWidget {
+  const _Fact(this.fact);
+
+  final ({String label, String value}) fact;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = context.texts;
+    return MergeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: AppSpacing.s2,
+        children: [
+          Text(
+            fact.label,
+            style: texts.caption.copyWith(color: context.colors.muted),
+          ),
+          Text(fact.value, style: texts.body),
+        ],
       ),
     );
   }

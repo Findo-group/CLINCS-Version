@@ -9,7 +9,6 @@ import 'package:urclinic_clinic_app/core/design_system/widgets/appointment_row.d
 import 'package:urclinic_clinic_app/core/design_system/widgets/grouped_card.dart';
 import 'package:urclinic_clinic_app/core/l10n/failure_l10n.dart';
 import 'package:urclinic_clinic_app/core/text/app_format.dart';
-import 'package:urclinic_clinic_app/core/text/relative_time.dart';
 import 'package:urclinic_clinic_app/features/appointments/domain/entities/appointment.dart';
 import 'package:urclinic_clinic_app/features/emergency/domain/entities/emergency_request.dart';
 import 'package:urclinic_clinic_app/features/today/presentation/cubit/today_cubit.dart';
@@ -300,6 +299,9 @@ class NewEmergencies extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final format = AppFormat.of(context);
+    final saving = context.select(
+      (TodayCubit cubit) => cubit.state.savingEmergency,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpacing.s6,
@@ -316,72 +318,61 @@ class NewEmergencies extends StatelessWidget {
             for (final r in requests.take(2))
               Padding(
                 padding: const EdgeInsets.all(AppSpacing.s14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: AppSpacing.s10,
+                child: Row(
+                  spacing: AppSpacing.s8,
                   children: [
-                    MergeSemantics(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        spacing: AppSpacing.s2,
-                        children: [
-                          Text(
-                            r.patientName,
-                            style: context.texts.bodyLarge.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          Text(
-                            'today_emergency_meta'.tr(
-                              namedArgs: {
-                                'number': format.number(r.number),
-                                'time': relativeTime(r.at, now, format),
-                              },
-                            ),
-                            style: context.texts.caption,
-                          ),
-                          if (r.holderName != null)
+                    Expanded(
+                      child: MergeSemantics(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: AppSpacing.s2,
+                          children: [
                             Text(
-                              'appt_dependant'.tr(
+                              // A dependant's request carries «(تابع)».
+                              r.holderName == null
+                                  ? r.patientName
+                                  : '${r.patientName} '
+                                        '${'today_emergency_dependant'.tr()}',
+                              style: context.texts.bodyLarge.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            Text(
+                              'today_emergency_meta'.tr(
                                 namedArgs: {
-                                  'holder': r.holderName!,
-                                  'relation': r.holderRelation ?? '',
+                                  'number': format.number(r.number),
+                                  'time': format.time(r.at),
                                 },
                               ),
                               style: context.texts.caption,
                             ),
-                          if (r.phone != null)
-                            Text(
-                              format.phone(r.phone!),
-                              style: context.texts.caption.copyWith(
-                                color: context.scheme.primary,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
-                    Wrap(
-                      spacing: AppSpacing.s8,
-                      runSpacing: AppSpacing.s8,
-                      children: [
-                        AppButton(
-                          label: 'today_emergency_arrived'.tr(),
-                          variant: AppButtonVariant.success,
-                          size: AppButtonSize.small,
-                          expand: false,
-                          onPressed: () =>
-                              _mark(context, r, EmergencyStatus.arrived),
-                        ),
-                        AppButton(
-                          label: 'today_emergency_not_arrived'.tr(),
-                          variant: AppButtonVariant.neutral,
-                          size: AppButtonSize.small,
-                          expand: false,
-                          onPressed: () =>
-                              _mark(context, r, EmergencyStatus.notArrived),
-                        ),
-                      ],
+                    AppButton(
+                      label: 'today_emergency_arrived'.tr(),
+                      variant: AppButtonVariant.success,
+                      size: AppButtonSize.small,
+                      expand: false,
+                      disabledReason: saving.contains(r.id)
+                          ? 'common_loading'.tr()
+                          : null,
+                      showDisabledReason: false,
+                      onPressed: () =>
+                          _mark(context, r, EmergencyStatus.arrived),
+                    ),
+                    AppButton(
+                      label: 'today_emergency_not_arrived'.tr(),
+                      variant: AppButtonVariant.neutral,
+                      size: AppButtonSize.small,
+                      expand: false,
+                      disabledReason: saving.contains(r.id)
+                          ? 'common_loading'.tr()
+                          : null,
+                      showDisabledReason: false,
+                      onPressed: () =>
+                          _mark(context, r, EmergencyStatus.notArrived),
                     ),
                   ],
                 ),
