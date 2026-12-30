@@ -3,9 +3,10 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:urclinic_clinic_app/core/design_system/app_palette.dart';
 
-/// The eight type tokens of the clinic design plan (§3). Cairo, weights
-/// 400/500/600 only, line height 1.45. Screens never build a new
-/// `TextStyle`; they take one of these and adjust weight or colour.
+/// The eight type tokens of the clinic design plan (§3). IBM Plex Sans
+/// Arabic (ADR 0020), weights 400/500/600 only, line height 1.45. Screens
+/// never build a new `TextStyle`; they take one of these and adjust weight
+/// or colour.
 @immutable
 final class AppTextStyles extends ThemeExtension<AppTextStyles> {
   const AppTextStyles({
@@ -21,9 +22,9 @@ final class AppTextStyles extends ThemeExtension<AppTextStyles> {
 
   /// Sizes scale with the screen through ScreenUtil (decision 3), so build
   /// this inside `ScreenUtilInit`.
-  factory AppTextStyles.cairo() {
+  factory AppTextStyles.standard() {
     TextStyle style(double size, FontWeight weight, Color color) =>
-        GoogleFonts.cairo(
+        GoogleFonts.ibmPlexSansArabic(
           fontSize: size.sp,
           fontWeight: weight,
           height: lineHeight,

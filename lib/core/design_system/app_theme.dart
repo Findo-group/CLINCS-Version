@@ -13,7 +13,7 @@ abstract final class AppTheme {
   static const designSize = Size(390, 844);
 
   static ThemeData light() {
-    final texts = AppTextStyles.cairo();
+    final texts = AppTextStyles.standard();
     const colors = AppSemanticColors.light;
 
     const scheme = ColorScheme.light(

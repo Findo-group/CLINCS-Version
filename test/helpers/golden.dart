@@ -56,7 +56,7 @@ Widget goldenRoot({
       : SizedBox(width: goldenCanvas.width, child: themed);
 }
 
-/// Loads translations and Cairo, then settles.
+/// Loads translations and the app font, then settles.
 Future<void> settleGolden(WidgetTester tester) async {
   await tester.pumpUntilLocalized();
   await tester.runAsync(GoogleFonts.pendingFonts);

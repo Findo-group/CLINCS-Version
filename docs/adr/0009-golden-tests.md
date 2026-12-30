@@ -14,7 +14,7 @@ machines.
   per language: `test/goldens/design_system_golden_test.dart`.
 - **CI goldens** (`goldens/ci/`) draw text as blocks. They run on every
   machine and in GitHub CI, and catch layout, colour and spacing changes.
-- **Platform goldens** (`goldens/windows/`) draw real Cairo text for
+- **Platform goldens** (`goldens/windows/`) draw real text for
   review. They run only on Windows and never in CI (`CI` set), in
   `test/flutter_test_config.dart`.
 - Type is fixed to the canvas size (`ScreenUtil.configure`), not the

@@ -40,6 +40,6 @@ flutter:
   uses-material-design: true
   assets:
     - assets/translations/
-    # Cairo ships with the app; google_fonts finds it here and never
-    # fetches at runtime (plan §3, approved 2026-12-05).
+    # IBM Plex Sans Arabic ships with the app; google_fonts finds it here and
+    # never fetches at runtime (plan §3, ADR 0020).
     - assets/fonts/

@@ -25,7 +25,8 @@ Future<void> main() async {
     return true;
   };
 
-  // Cairo ships in assets/fonts: no download on first launch, works offline.
+  // IBM Plex Sans Arabic ships in assets/fonts: no download on first launch,
+  // works offline.
   GoogleFonts.config.allowRuntimeFetching = false;
   LicenseRegistry.addLicense(_fontLicenses);
   // Keep only the Lucide glyphs the app draws in release builds.
@@ -58,6 +59,8 @@ Future<void> main() async {
 /// SIL OFL requires the license to travel with the font; it shows on the
 /// licenses screen.
 Stream<LicenseEntry> _fontLicenses() async* {
-  final text = await rootBundle.loadString('assets/fonts/OFL-Cairo.txt');
-  yield LicenseEntryWithLineBreaks(['Cairo'], text);
+  final text = await rootBundle.loadString(
+    'assets/fonts/OFL-IBMPlexSansArabic.txt',
+  );
+  yield LicenseEntryWithLineBreaks(['IBM Plex Sans Arabic'], text);
 }

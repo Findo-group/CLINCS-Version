@@ -5,6 +5,10 @@ follow SemVer 0.x until the first store release.
 
 ## [Unreleased]
 
+### Changed
+- The app font is IBM Plex Sans Arabic, as in the approved demo; Cairo is
+  removed (ADR 0020). Sizes, weights and line height do not change.
+
 ### Fixed
 - The logo in «ملف العيادة» opens the device photo picker, uploads to the
   selected branch and reloads the saved logo. Rejected image dimensions

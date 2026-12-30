@@ -71,8 +71,9 @@ has a Deferred row in STATUS.
 `context.colors`, `context.texts` (8 tokens: display … micro), `AppSpacing`
 (2/6/8/10/12/14/16/24), `AppRadius`, `AppSizes` (tap target 44), `AppMotion`
 (respect reduced motion), `AppIcons` (Lucide; never import Lucide
-directly, ADR 0007). Cairo ships in `assets/fonts`. Type scales with
-ScreenUtil (design width 390). Every screen must survive 130% text at 320dp.
+directly, ADR 0007). IBM Plex Sans Arabic ships in `assets/fonts` (ADR 0020).
+Type scales with ScreenUtil (design width 390). Every screen must survive
+130% text at 320dp.
 
 ## Commands
 

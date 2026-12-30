@@ -59,9 +59,9 @@ the interface language: Eastern Arabic digits in Arabic (ADR 0003).
 Tokens come from the clinic design plan §3 and the canvas:
 `AppPalette` (raw, design system only) → `AppSemanticColors` and
 `AppTextStyles` ThemeExtensions → `context.colors` / `context.texts`.
-`AppTheme.light()` is the only theme. Cairo is bundled; google_fonts never
-fetches at runtime. Type sizes use ScreenUtil `.sp` on a 390-wide design
-(ADR 0004).
+`AppTheme.light()` is the only theme. IBM Plex Sans Arabic is bundled
+(ADR 0020); google_fonts never fetches at runtime. Type sizes use
+ScreenUtil `.sp` on a 390-wide design (ADR 0004).
 
 ## Testing
 

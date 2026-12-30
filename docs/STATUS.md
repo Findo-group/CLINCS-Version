@@ -33,7 +33,7 @@ Current state only. Update it in the same commit as the change.
 |---|---|
 | Tooling: strict lints, packages, env/mock.json, lefthook, CI, PR template | Done |
 | Core: Result/guard, Failure + mapper + texts, AppConfig, Clock (Kuwait), AppFormat, BidiIsolate, LoadStatus, logger | Done |
-| Design system: palette, semantic colours, 8 type tokens, spacing, radii, sizes, motion, theme, Cairo bundled | Done |
+| Design system: palette, semantic colours, 8 type tokens, spacing, radii, sizes, motion, theme, IBM Plex Sans Arabic bundled (ADR 0020, replaces Cairo) | Done |
 | App: DI root, go_router with 4-tab StatefulShellRoute, tab bar, main | Done |
 | Tests: architecture, localization, DI, guard, clock, format, shell layouts | Done (225 green at phase 1; 1107 at phase 11) |
 | Icons: Lucide through `AppIcons` (ADR 0007), tab bar switched | Done |

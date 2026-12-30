@@ -40,6 +40,8 @@ class TimetableView extends StatelessWidget {
     final colors = context.colors;
     final scale = MediaQuery.textScalerOf(context).scale(1);
     final header = _headerBase * scale;
+    // Wider digits or larger text need a wider time column, like taller rows.
+    final timeWidth = _timeWidth * scale;
     double heightOf(TimetableRow row) {
       final extra = doctors.fold(0.0, (height, doctor) {
         final cell = row.cells[doctor.id];
@@ -68,7 +70,7 @@ class TimetableView extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SizedBox(
-                width: _timeWidth,
+                width: timeWidth,
                 child: Column(
                   children: [
                     SizedBox(height: header),
