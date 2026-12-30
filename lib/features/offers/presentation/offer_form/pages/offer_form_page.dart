@@ -18,7 +18,6 @@ import 'package:urclinic_clinic_app/features/offers/domain/services/offer_check.
 import 'package:urclinic_clinic_app/features/offers/presentation/offer_form/cubit/offer_form_cubit.dart';
 import 'package:urclinic_clinic_app/features/offers/presentation/offer_form/cubit/offer_form_state.dart';
 import 'package:urclinic_clinic_app/features/offers/presentation/offer_form/widgets/offer_form_parts.dart';
-import 'package:urclinic_clinic_app/features/offers/presentation/offers/widgets/offer_text.dart';
 
 /// «عرض جديد» or «تعديل العرض» (canvas OfferForm, R31, R32): the
 /// discount, a speciality and its services or the clinic's own text, the

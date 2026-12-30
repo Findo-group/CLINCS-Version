@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:urclinic_clinic_app/app/app.dart';
+import 'package:urclinic_clinic_app/core/design_system/widgets/app_select.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/app_tab_bar.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/app_text_field.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/month_calendar.dart';
@@ -144,7 +145,7 @@ void main() {
     expect(find.text('هالخانة مطلوبة'), findsWidgets);
 
     await type(tester, 'نسبة الخصم', '25');
-    await tap(tester, find.text('التخصص').last);
+    await tap(tester, find.byType(AppSelect<String>));
     await tap(tester, find.text('طب الأسنان التجميلي').last);
     await tap(tester, find.text('فينير'));
     // «من» is today already.
@@ -173,7 +174,7 @@ void main() {
   testWidgets('«أخرى» swaps the services for the offer text', (tester) async {
     await start(tester);
     await tap(tester, find.text('+ عرض جديد'));
-    await tap(tester, find.text('التخصص').last);
+    await tap(tester, find.byType(AppSelect<String>));
     await tap(tester, find.text('أخرى (اكتب العرض بنفسك)').last);
     expect(field('نص العرض'), findsOneWidget);
     expect(find.text('الخدمات'), findsNothing);
