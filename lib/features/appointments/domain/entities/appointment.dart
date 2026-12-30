@@ -47,6 +47,7 @@ final class Appointment extends Equatable {
     this.doctorId,
     this.patientId,
     this.number,
+    this.civilId,
     this.birthDate,
     this.gender,
     this.holderName,
@@ -72,6 +73,9 @@ final class Appointment extends Equatable {
   /// The person being seen; a family member when booked for one (R14).
   final String patientName;
   final String? patientId;
+
+  /// Of the person being seen (the demo's details sheet shows it).
+  final String? civilId;
   final DateTime? birthDate;
 
   /// Of the person being seen; callers by phone have none (R58).
@@ -124,6 +128,7 @@ final class Appointment extends Equatable {
     source: source,
     patientName: patientName,
     patientId: patientId,
+    civilId: civilId,
     birthDate: birthDate,
     gender: gender,
     holderName: holderName,
@@ -148,6 +153,7 @@ final class Appointment extends Equatable {
     source,
     patientName,
     patientId,
+    civilId,
     birthDate,
     gender,
     holderName,

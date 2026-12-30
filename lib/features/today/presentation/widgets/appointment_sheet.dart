@@ -3,23 +3,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:urclinic_clinic_app/core/design_system/app_spacing.dart';
 import 'package:urclinic_clinic_app/core/design_system/app_theme_context.dart';
-import 'package:urclinic_clinic_app/core/design_system/icons/app_icons.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/app_button.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/app_sheet.dart';
+import 'package:urclinic_clinic_app/core/design_system/widgets/app_text_field.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/app_toast.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/status_badge.dart';
 import 'package:urclinic_clinic_app/core/l10n/failure_l10n.dart';
 import 'package:urclinic_clinic_app/core/text/app_format.dart';
+import 'package:urclinic_clinic_app/core/text/bidi_isolate.dart';
 import 'package:urclinic_clinic_app/features/appointments/domain/entities/appointment.dart';
 import 'package:urclinic_clinic_app/features/today/presentation/cubit/appointment_actions.dart';
 import 'package:urclinic_clinic_app/features/today/presentation/cubit/today_cubit.dart';
-import 'package:urclinic_clinic_app/features/today/presentation/widgets/appointment_text.dart';
-import 'package:urclinic_clinic_app/features/today/presentation/widgets/cancel_sheet.dart';
 
 /// What closed the details sheet.
 enum AppointmentSheetResult { cancelled, slotOpened }
 
-/// «٧:٣٠ مساءً، الأحد ١ نوفمبر» in the app language.
+/// «الأحد ١ نوفمبر، ٧:٣٠ مساءً» in the app language.
 String appointmentWhen(Appointment a, AppFormat format) => 'appt_when'.tr(
   namedArgs: {
     'date': format.date(a.at, withWeekday: true),
@@ -27,9 +26,9 @@ String appointmentWhen(Appointment a, AppFormat format) => 'appt_when'.tr(
   },
 );
 
-/// Opens an appointment (R65, canvas AppointmentSheet; PhoneDetails for a
-/// phone booking) and shows the toast for what was done in it. [actions]
-/// default to Today's.
+/// Opens an appointment (the demo's «موعد #N»; «حجز بالتلفون» for a phone
+/// booking) and shows the toast for what was done in it. [actions] default
+/// to Today's.
 Future<void> openAppointment(
   BuildContext context,
   Appointment appointment,
@@ -38,22 +37,21 @@ Future<void> openAppointment(
   bool showActions = true,
 }) async {
   final cubit = actions ?? context.read<TodayCubit>();
+  final format = AppFormat.of(context);
   final result = await showAppSheet<AppointmentSheetResult>(
     context: context,
-    title: appointment.patientName,
-    subtitle: appointment.isDependant
-        ? 'appt_dependant'.tr(
-            namedArgs: {
-              'holder': appointment.holderName!,
-              'relation': appointment.holderRelation ?? '',
-            },
-          )
-        : null,
-    lead: AppointmentSheetLead(appointment: appointment, now: now),
+    title: appointment.isPhone
+        ? 'appt_phone_booking'.tr()
+        // ASSUMPTION(api): Q-3, the number is the booking's id until the
+        // backend sends one of its own (gate ب٤).
+        : 'appt_title'.tr(
+            namedArgs: {'number': format.number(appointment.number ?? 0)},
+          ),
     builder: (_) => RepositoryProvider<AppointmentActions>.value(
       value: cubit,
       child: AppointmentDetails(
         appointment: appointment,
+        now: now,
         showActions: showActions,
       ),
     ),
@@ -68,137 +66,163 @@ Future<void> openAppointment(
   );
 }
 
-/// The line over the name: booking number (or "Phone booking") and the
-/// status.
-class AppointmentSheetLead extends StatelessWidget {
-  const AppointmentSheetLead({
-    required this.appointment,
-    required this.now,
-    super.key,
-  });
-
-  final Appointment appointment;
-  final DateTime now;
-
-  @override
-  Widget build(BuildContext context) {
-    final format = AppFormat.of(context);
-    final (label, tone) = appointmentStatus(appointment, now);
-    return Row(
-      spacing: AppSpacing.s8,
-      children: [
-        if (appointment.isPhone)
-          StatusBadge(label: 'appt_phone_booking'.tr(), tone: StatusTone.phone)
-        else
-          Text(
-            'appt_number'.tr(
-              namedArgs: {'number': format.number(appointment.number ?? 0)},
-            ),
-            style: context.texts.caption.copyWith(color: context.colors.muted),
-          ),
-        StatusBadge(label: label, tone: tone),
-      ],
-    );
-  }
-}
-
-/// The inside of the appointment sheet. Public for goldens.
-class AppointmentDetails extends StatelessWidget {
+/// The inside of the sheet (the demo's `shAppt` and `shBlk`): the facts,
+/// then the medical file for an app booking, then «إلغاء الموعد» (only for
+/// one still to come) or «فتح الوقت» for a phone booking. Public for
+/// goldens.
+class AppointmentDetails extends StatefulWidget {
   const AppointmentDetails({
     required this.appointment,
+    required this.now,
     this.showActions = true,
     super.key,
   });
 
   final Appointment appointment;
+  final DateTime now;
   final bool showActions;
 
   @override
+  State<AppointmentDetails> createState() => _AppointmentDetailsState();
+}
+
+class _AppointmentDetailsState extends State<AppointmentDetails> {
+  final _reason = TextEditingController();
+  bool _asking = false;
+  bool _missing = false;
+  bool _busy = false;
+
+  Appointment get _a => widget.appointment;
+
+  /// The demo cancels an appointment that is still to come, not one that
+  /// has started (D-027 closed).
+  bool get _canCancel =>
+      widget.showActions &&
+      !_a.isPhone &&
+      _a.status == AppointmentStatus.confirmed &&
+      !_a.hasStarted(widget.now);
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final a = appointment;
+    final a = _a;
     final format = AppFormat.of(context);
-    final colors = context.colors;
+    final busy = _busy ? 'common_loading'.tr() : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: AppSpacing.s14,
+      spacing: AppSpacing.s12,
       children: [
-        _WhenCard(appointment: a),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: AppSpacing.s10,
-          children: [
-            if (a.birthDate != null)
-              _Field(
-                label: 'appt_birth_date'.tr(),
-                value: Text(
-                  format.date(a.birthDate!, withYear: true),
-                  style: context.texts.body,
+        _Facts(
+          rows: [
+            ('appt_patient'.tr(), a.patientName),
+            // Gate ب٣: shown when the backend sends the holder.
+            if (a.isDependant)
+              (
+                'appt_dependant_of'.tr(),
+                'appt_holder'.tr(
+                  namedArgs: {
+                    'holder': a.holderName!,
+                    'relation': a.holderRelation ?? '',
+                  },
                 ),
               ),
-            if (a.phone != null)
-              _Field(
-                label: a.isPhone ? 'appt_phone'.tr() : 'appt_contact'.tr(),
-                value: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      format.phone(a.phone!),
-                      style: context.texts.body.copyWith(
-                        color: context.scheme.primary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    // R14: the contact is always the holder's number.
-                    if (!a.isPhone)
-                      Text(
-                        'appt_contact_note'.tr(),
-                        style: context.texts.caption,
-                      ),
-                  ],
-                ),
+            if (!a.isPhone)
+              (
+                'appt_civil_id'.tr(),
+                a.civilId == null
+                    ? '—'
+                    : BidiIsolate.ltr(format.number(a.civilId!)),
               ),
+            (
+              'appt_birth_date'.tr(),
+              a.birthDate == null
+                  ? '—'
+                  : format.date(a.birthDate!, withYear: true),
+            ),
+            ('appt_phone'.tr(), a.phone == null ? '—' : format.phone(a.phone!)),
+            if (!a.isPhone) ('appt_doctor'.tr(), appointmentDoctor(a, format)),
+            if (a.speciality.of(format.languageCode).isNotEmpty)
+              ('appt_speciality'.tr(), a.speciality.of(format.languageCode)),
+            ('appt_when_label'.tr(), appointmentWhen(a, format)),
           ],
         ),
-        if (a.isPhone) ...[
-          Text(
-            'appt_phone_note'.tr(),
-            style: context.texts.caption.copyWith(color: colors.inkSoft),
+        if (!a.isPhone) _MedicalFile(appointment: a),
+        if (a.status == AppointmentStatus.cancelled)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: StatusBadge(
+              label: 'appt_status_cancelled'.tr(),
+              tone: StatusTone.danger,
+            ),
           ),
-          if (showActions)
-            AppButton(
-              label: 'appt_open_slot'.tr(),
-              variant: AppButtonVariant.neutral,
-              size: AppButtonSize.medium,
-              onPressed: () => _openSlot(context),
-            ),
-        ] else ...[
-          if (a.answers.isNotEmpty || a.reports.isNotEmpty)
-            _MedicalFile(appointment: a),
-          // R65, R17: only a confirmed appointment can be cancelled.
-          if (showActions && a.status == AppointmentStatus.confirmed)
-            AppButton(
-              label: 'appt_cancel'.tr(),
-              variant: AppButtonVariant.destructiveSoft,
-              size: AppButtonSize.medium,
-              onPressed: () => _cancel(context),
-            ),
+        if (a.isPhone && widget.showActions)
+          AppButton(
+            label: 'appt_open_slot'.tr(),
+            variant: AppButtonVariant.destructiveOutlined,
+            disabledReason: busy,
+            showDisabledReason: false,
+            onPressed: _openSlot,
+          ),
+        if (_canCancel && !_asking)
+          AppButton(
+            label: 'appt_cancel'.tr(),
+            variant: AppButtonVariant.destructiveOutlined,
+            onPressed: () => setState(() => _asking = true),
+          ),
+        if (_canCancel && _asking) ...[
+          AppTextField(
+            label: 'cancel_reason_label'.tr(),
+            controller: _reason,
+            required: true,
+            maxLines: 3,
+            errorText: _missing ? 'cancel_reason_missing'.tr() : null,
+            onChanged: (_) {
+              if (_missing) setState(() => _missing = false);
+            },
+          ),
+          AppButton(
+            label: 'appt_cancel'.tr(),
+            variant: AppButtonVariant.destructiveFilled,
+            disabledReason: busy,
+            showDisabledReason: false,
+            onPressed: _confirmCancel,
+          ),
         ],
       ],
     );
   }
 
-  Future<void> _cancel(BuildContext context) async {
-    final done = await showCancelSheet(context, appointment);
-    if (done && context.mounted) {
-      Navigator.of(context).pop(AppointmentSheetResult.cancelled);
+  Future<void> _confirmCancel() async {
+    if (_reason.text.trim().isEmpty) {
+      setState(() => _missing = true);
+      return;
     }
+    setState(() => _busy = true);
+    final failure = await context.read<AppointmentActions>().cancel(
+      _a.id,
+      _reason.text.trim(),
+    );
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (failure != null) {
+      AppToast.show(context, message: failure.localizedMessage);
+      return;
+    }
+    Navigator.of(context).pop(AppointmentSheetResult.cancelled);
   }
 
-  Future<void> _openSlot(BuildContext context) async {
+  Future<void> _openSlot() async {
+    setState(() => _busy = true);
     final failure = await context.read<AppointmentActions>().openPhoneSlot(
-      appointment.id,
+      _a.id,
     );
-    if (!context.mounted) return;
+    if (!mounted) return;
+    setState(() => _busy = false);
     if (failure != null) {
       AppToast.show(context, message: failure.localizedMessage);
       return;
@@ -207,77 +231,58 @@ class AppointmentDetails extends StatelessWidget {
   }
 }
 
-class _WhenCard extends StatelessWidget {
-  const _WhenCard({required this.appointment});
+/// «د. سارة العنزي» for the facts list.
+String appointmentDoctor(Appointment a, AppFormat format) =>
+    'sched_doctor_name'.tr(
+      namedArgs: {
+        'name': BidiIsolate.auto(a.doctorName.of(format.languageCode)),
+      },
+    );
 
-  final Appointment appointment;
+/// The demo's `kv` grid: a muted label, then the value in bold.
+class _Facts extends StatelessWidget {
+  const _Facts({required this.rows});
+
+  final List<(String, String)> rows;
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.texts;
     final colors = context.colors;
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.s14),
-      decoration: BoxDecoration(
-        color: colors.primarySoft,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: AppSpacing.s12,
-        children: [
-          Icon(AppIcons.date, size: 20, color: colors.navy),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: AppSpacing.s2,
-              children: [
-                Text(
-                  appointmentWhen(appointment, AppFormat.of(context)),
-                  style: context.texts.body.copyWith(
-                    color: colors.navy,
-                    fontWeight: FontWeight.w600,
-                  ),
+    return Table(
+      columnWidths: const {0: IntrinsicColumnWidth(), 1: FlexColumnWidth()},
+      defaultVerticalAlignment: TableCellVerticalAlignment.top,
+      children: [
+        for (final (label, value) in rows)
+          TableRow(
+            children: [
+              Padding(
+                padding: const EdgeInsetsDirectional.only(
+                  end: AppSpacing.s14,
+                  bottom: AppSpacing.s8,
                 ),
-                Text(
-                  doctorLine(appointment, AppFormat.of(context)),
-                  style: context.texts.caption,
+                child: Text(
+                  label,
+                  style: texts.body.copyWith(color: colors.muted),
                 ),
-              ],
-            ),
+              ),
+              Padding(
+                padding: const EdgeInsetsDirectional.only(
+                  bottom: AppSpacing.s8,
+                ),
+                child: Text(
+                  value,
+                  style: texts.body.copyWith(fontWeight: FontWeight.w600),
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
+      ],
     );
   }
 }
 
-/// A label column and its value (canvas: a 112 label column).
-class _Field extends StatelessWidget {
-  const _Field({required this.label, required this.value});
-
-  final String label;
-  final Widget value;
-
-  @override
-  Widget build(BuildContext context) => MergeSemantics(
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: AppSpacing.s12,
-      children: [
-        SizedBox(
-          width: 112,
-          child: Text(
-            label,
-            style: context.texts.body.copyWith(color: context.colors.muted),
-          ),
-        ),
-        Expanded(child: value),
-      ],
-    ),
-  );
-}
-
-/// Health answers and uploaded reports, for the booked branch only (R15).
+/// «الملف الطبي» and «التقارير المرفوعة» in the demo's grey box.
 class _MedicalFile extends StatelessWidget {
   const _MedicalFile({required this.appointment});
 
@@ -287,95 +292,57 @@ class _MedicalFile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final texts = context.texts;
+    Widget heading(String text) => Semantics(
+      header: true,
+      child: Text(
+        text,
+        style: texts.body.copyWith(
+          color: colors.navy,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+    final dash = Text('—', style: texts.caption);
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.s14),
+      padding: const EdgeInsets.all(AppSpacing.s12),
       decoration: BoxDecoration(
-        color: colors.page,
-        borderRadius: BorderRadius.circular(AppRadius.card),
+        color: colors.neutralSoft,
+        borderRadius: BorderRadius.circular(AppRadius.control),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.s8,
+        spacing: AppSpacing.s6,
         children: [
-          Row(
-            spacing: AppSpacing.s8,
-            children: [
-              Icon(AppIcons.file, size: 18, color: colors.navy),
-              Expanded(
-                child: Semantics(
-                  header: true,
-                  child: Text(
-                    'appt_medical_title'.tr(),
-                    style: texts.body.copyWith(fontWeight: FontWeight.w600),
-                  ),
-                ),
-              ),
-              Text('appt_medical_note'.tr(), style: texts.caption),
-            ],
-          ),
+          heading('appt_medical_title'.tr()),
+          if (appointment.answers.isEmpty) dash,
           for (final answer in appointment.answers)
             MergeSemantics(
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.s10,
-                  vertical: AppSpacing.s6,
-                ),
-                decoration: BoxDecoration(
-                  color: answer.yes ? colors.warningSoft : null,
-                  borderRadius: BorderRadius.circular(AppRadius.badge),
-                ),
-                child: Row(
-                  spacing: AppSpacing.s8,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        answer.question,
-                        style: texts.caption.copyWith(
-                          color: answer.yes ? colors.warning : colors.ink,
-                        ),
-                      ),
+              child: Row(
+                spacing: AppSpacing.s10,
+                children: [
+                  Expanded(
+                    child: Text(
+                      answer.question,
+                      style: texts.caption.copyWith(color: colors.muted),
                     ),
-                    Text(
-                      answer.yes
-                          ? 'appt_answer_yes'.tr()
-                          : 'appt_answer_no'.tr(),
-                      style: texts.caption.copyWith(
-                        color: answer.yes ? colors.warning : colors.muted,
-                        fontWeight: answer.yes ? FontWeight.w600 : null,
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                  Text(
+                    answer.yes ? 'appt_answer_yes'.tr() : 'appt_answer_no'.tr(),
+                    style: texts.caption.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                ],
               ),
             ),
-          if (appointment.reports.isNotEmpty) ...[
-            Divider(height: 1, color: colors.neutralSoft),
-            // ASSUMPTION(design): «فتح» has no target yet, so the report
-            // shows without it (STATUS D-024).
-            for (final report in appointment.reports)
-              MergeSemantics(
-                child: Row(
-                  spacing: AppSpacing.s8,
-                  children: [
-                    Icon(AppIcons.file, size: 18, color: colors.muted),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(report.title, style: texts.caption),
-                          Text(
-                            'appt_report_note'.tr(
-                              namedArgs: {'kind': report.kind},
-                            ),
-                            style: texts.micro.copyWith(color: colors.muted),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-          ],
+          heading('appt_reports_title'.tr()),
+          if (appointment.reports.isEmpty) dash,
+          // ASSUMPTION(design): «فتح» has no target yet, so a report shows
+          // by name only, as in the demo (STATUS D-024).
+          for (final report in appointment.reports)
+            Text(report.title, style: texts.caption),
+          Text(
+            'appt_medical_note'.tr(),
+            style: texts.caption.copyWith(color: colors.muted),
+          ),
         ],
       ),
     );

@@ -11,6 +11,8 @@ import 'package:urclinic_clinic_app/core/design_system/app_theme_context.dart';
 /// - [tertiary]: blue text only.
 /// - [destructive]: red text only.
 /// - [destructiveSoft]: red on dangerSoft (cancel an appointment).
+/// - [destructiveOutlined]: red on white with a pale red edge (the demo's
+///   «إلغاء الموعد» and «فتح الوقت»).
 /// - [success]: filled green, "Attended" and "Arrived" (canvas Today).
 /// - [destructiveFilled]: filled red, inside a confirm sheet only.
 enum AppButtonVariant {
@@ -21,6 +23,7 @@ enum AppButtonVariant {
   tertiary,
   destructive,
   destructiveSoft,
+  destructiveOutlined,
   destructiveFilled,
   success,
 }
@@ -103,6 +106,10 @@ class AppButton extends StatelessWidget {
               colors.dangerSoft,
               colors.danger,
             ),
+            AppButtonVariant.destructiveOutlined => (
+              scheme.surface,
+              colors.danger,
+            ),
             AppButtonVariant.destructiveFilled => (
               colors.danger,
               scheme.onPrimary,
@@ -133,9 +140,17 @@ class AppButton extends StatelessWidget {
           borderRadius: const BorderRadius.all(
             Radius.circular(AppRadius.control),
           ),
-          side: variant == AppButtonVariant.outlined && _enabled
-              ? BorderSide(color: colors.controlLine)
-              : BorderSide.none,
+          side: !_enabled
+              ? BorderSide.none
+              : switch (variant) {
+                  AppButtonVariant.outlined => BorderSide(
+                    color: colors.controlLine,
+                  ),
+                  AppButtonVariant.destructiveOutlined => BorderSide(
+                    color: colors.danger.withValues(alpha: 0.3),
+                  ),
+                  _ => BorderSide.none,
+                },
         ),
       ),
       textStyle: WidgetStatePropertyAll(

@@ -194,60 +194,8 @@ Future<DateTime?> showSchedulePicker(
   );
 }
 
-/// The date, time and doctor at the top of a start's sheet.
-class SlotWhenCard extends StatelessWidget {
-  const SlotWhenCard({required this.at, required this.doctor, super.key});
-
-  final DateTime at;
-  final Doctor doctor;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final format = AppFormat.of(context);
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.s14),
-      decoration: BoxDecoration(
-        color: colors.primarySoft,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: AppSpacing.s12,
-        children: [
-          Icon(AppIcons.date, size: 20, color: colors.navy),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: AppSpacing.s2,
-              children: [
-                Text(
-                  'appt_when'.tr(
-                    namedArgs: {
-                      'date': format.date(at, withWeekday: true),
-                      'time': format.time(at),
-                    },
-                  ),
-                  style: context.texts.body.copyWith(
-                    color: colors.navy,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                Text(
-                  doctorTitle(context, doctor),
-                  style: context.texts.caption,
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// «وقت مسكّر» (canvas ClosedSlot, R70). Resolves to `true` when the
-/// clinic opens it.
+/// «وقت مسكّر» (the demo's `shBlk` for a closed time, R70): the note and
+/// «فتح الوقت». Resolves to `true` when the clinic opens it.
 Future<bool> showClosedSlot(
   BuildContext context, {
   required DateTime at,
@@ -296,15 +244,16 @@ class _ClosedSlotBodyState extends State<ClosedSlotBody> {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: AppSpacing.s14,
     children: [
-      SlotWhenCard(at: widget.at, doctor: widget.doctor),
       Text(
         'closed_note'.tr(),
         style: context.texts.body.copyWith(color: context.colors.muted),
       ),
       AppButton(
         label: 'appt_open_slot'.tr(),
-        size: AppButtonSize.medium,
+        variant: AppButtonVariant.destructiveOutlined,
+        // The button greys while it works; no word under it.
         disabledReason: _opening ? 'common_loading'.tr() : null,
+        showDisabledReason: false,
         onPressed: _open,
       ),
     ],

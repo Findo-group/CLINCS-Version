@@ -54,6 +54,10 @@ abstract final class AppointmentModel {
           final String phone => phone.trim(),
           _ => null,
         },
+        civilId: switch (patient['civilId']) {
+          final String id when id.trim().isNotEmpty => id.trim(),
+          _ => null,
+        },
         birthDate: switch (patient['birthDate']) {
           final String date => DateTime.tryParse(date),
           _ => null,

@@ -404,6 +404,7 @@ class _PhoneBookingFormState extends State<PhoneBookingForm> {
             label: 'phone_book'.tr(),
             onPressed: _book,
             disabledReason: loading,
+            showDisabledReason: false,
           ),
           AppButton(
             label: 'phone_close'.tr(),

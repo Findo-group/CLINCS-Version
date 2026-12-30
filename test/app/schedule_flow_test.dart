@@ -240,7 +240,7 @@ void main() {
   testWidgets('a booked start opens its appointment', (tester) async {
     await start(tester);
     await tap(tester, find.text('عبدالرحمن الشمري'));
-    expect(find.textContaining('موعد '), findsOneWidget);
+    expect(find.textContaining('موعد #'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

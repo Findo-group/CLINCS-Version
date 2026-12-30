@@ -937,7 +937,7 @@ void main() {
     await tester.enterText(find.byType(EditableText), 'Doctor away');
     await tap(find.text('Cancel appointment').last);
     expect(
-      find.text('Appointment cancelled and the reason sent to the patient'),
+      find.text('Appointment cancelled; the reason reached the patient'),
       findsOneWidget,
     );
     expect(find.text('Later patient'), findsNothing);

@@ -113,13 +113,15 @@ void main() {
   ) async {
     await start(tester);
     await tap(tester, find.text('نورة العجمي'));
-    expect(find.text('موعد ١٠٣١'), findsOneWidget);
-    expect(find.text('تابع لصاحب الحساب: سالم العجمي (ابنة)'), findsOneWidget);
-    expect(find.text('رقم التواصل'), findsOneWidget);
-    expect(find.text('رقم صاحب الحساب'), findsOneWidget);
+    expect(find.text('موعد #١٠٣١'), findsOneWidget);
+    expect(find.text('تابع لـ'), findsOneWidget);
+    expect(find.text('سالم العجمي (ابنة)'), findsOneWidget);
+    expect(find.text('رقم التلفون'), findsOneWidget);
     expect(find.text('الملف الطبي'), findsOneWidget);
+    expect(find.text('التقارير المرفوعة'), findsOneWidget);
     expect(find.text('تقرير أشعة الأسنان'), findsOneWidget);
-    expect(find.text('إلغاء الموعد'), findsOneWidget);
+    // The demo cancels an appointment still to come; this one has started.
+    expect(find.text('إلغاء الموعد'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -129,7 +131,8 @@ void main() {
     await start(tester);
     await tap(tester, find.text('دانة المطيري'));
     await tap(tester, find.text('إلغاء الموعد'));
-    expect(find.text('السبب يوصل لصاحب الحساب في برنامج المرضى.'), findsOne);
+    // The reason box opens in the same sheet, with the red button.
+    expect(find.textContaining('سبب الإلغاء'), findsOneWidget);
 
     await tap(tester, find.text('إلغاء الموعد').last);
     expect(find.text('اكتب السبب. يوصل للمريض.'), findsOneWidget);
@@ -137,7 +140,7 @@ void main() {
     await tester.enterText(find.byType(EditableText), 'الطبيب عنده ظرف طارئ');
     await tap(tester, find.text('إلغاء الموعد').last);
 
-    expect(inToast('انلغى الموعد ووصل السبب للمريض'), findsOneWidget);
+    expect(inToast('انلغى الموعد، ووصل السبب للمريض'), findsOneWidget);
     expect(find.text('دانة المطيري'), findsNothing);
     expect(find.text('٧'), findsOneWidget);
   });

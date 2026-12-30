@@ -91,7 +91,7 @@ Data column: `mock` → `connected` → `confirmed` (endpoint confirmed by the b
 | D-024 | The report «فتح» button is left out | The canvas draws it with no target | The report viewer is designed |
 | D-025 | Unmarked appointments after midnight; marking earlier days | Not defined | Owner decides |
 | D-026 | What a no-show leads to (patient, counts) | Not defined | Owner decides |
-| D-027 | Cancel is offered for a confirmed appointment that already started | KB allows cancelling a confirmed one, without a time limit | Owner confirms |
+| D-027 | Closed 2026-12-30: cancel is offered only for an appointment still to come, as in the demo and the contract's «upcoming» | Was: offered for a confirmed one that had started | — |
 | D-029 | Off and leave days show no word under their strip chip | The canvas draws none | Designer confirms |
 | D-030 | A frozen branch's Schedule shows «الحجز الجديد موقوف» instead of its starts | Prototype; R44 only says booked appointments continue | Owner confirms |
 | D-031 | Part of a birth date gives «اختار اليوم / الشهر / السنة» | The canvas draws «اختار الشهر» only | Designer confirms |
