@@ -5,9 +5,11 @@ import 'package:urclinic_clinic_app/core/design_system/app_spacing.dart';
 import 'package:urclinic_clinic_app/core/design_system/icons/app_icons.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/app_toast.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/empty_state.dart';
+import 'package:urclinic_clinic_app/core/design_system/widgets/page_title.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/skeleton.dart';
 import 'package:urclinic_clinic_app/core/l10n/failure_l10n.dart';
 import 'package:urclinic_clinic_app/core/state/load_status.dart';
+import 'package:urclinic_clinic_app/core/text/app_format.dart';
 import 'package:urclinic_clinic_app/features/appointments/domain/entities/schedule.dart';
 import 'package:urclinic_clinic_app/features/schedule/presentation/cubit/schedule_cubit.dart';
 import 'package:urclinic_clinic_app/features/schedule/presentation/cubit/schedule_state.dart';
@@ -72,16 +74,25 @@ class _SchedulePageState extends State<SchedulePage> {
             : _body(context, state);
         return ListView(
           padding: const EdgeInsetsDirectional.only(bottom: AppSpacing.s24),
-          children: [widget.top, ...children],
+          children: [
+            widget.top,
+            _padded(
+              PageTitle(
+                title: 'shell_tab_schedule'.tr(),
+                subtitle: 'sched_subtitle'.tr(),
+              ),
+            ),
+            ...children,
+          ],
         );
       },
     );
   }
 
-  static Widget _padded(Widget child) => Padding(
-    padding: const EdgeInsetsDirectional.fromSTEB(
+  static Widget _padded(Widget child, {double top = AppSpacing.s16}) => Padding(
+    padding: EdgeInsetsDirectional.fromSTEB(
       AppSpacing.screenGutter,
-      AppSpacing.s16,
+      top,
       AppSpacing.screenGutter,
       0,
     ),
@@ -118,19 +129,33 @@ class _SchedulePageState extends State<SchedulePage> {
         day?.kind == DayKind.off &&
         state.strip.every((d) => d.kind == DayKind.off);
     return [
-      const SizedBox(height: AppSpacing.s16),
+      const SizedBox(height: AppSpacing.s14),
       DayStrip(
         days: state.strip,
         selected: state.date,
         today: cubit.today,
         onSelect: cubit.selectDate,
-        onOtherDate: () => _pickDate(context, state),
       ),
       _padded(
-        DoctorCard(doctor: doctor, onChange: () => _pickDoctor(context, state)),
+        PickerField(
+          label: 'sched_pick_date'.tr(),
+          value: AppFormat.of(
+            context,
+          ).date(state.date ?? cubit.today, withWeekday: true, withYear: true),
+          onTap: () => _pickDate(context, state),
+        ),
+        top: AppSpacing.s14,
+      ),
+      _padded(
+        PickerField(
+          label: 'sched_doctor'.tr(),
+          value: doctorTitle(context, doctor),
+          onTap: () => _pickDoctor(context, state),
+        ),
+        top: AppSpacing.s14,
       ),
       if (day == null || state.status == LoadStatus.loading)
-        _padded(const SkeletonBlock(height: 220))
+        _padded(const SkeletonBlock(height: 220), top: AppSpacing.s14)
       else if (noTimes)
         _padded(
           EmptyState(
@@ -138,10 +163,12 @@ class _SchedulePageState extends State<SchedulePage> {
             title: 'sched_no_times_title'.tr(),
             message: 'sched_no_times_text'.tr(),
           ),
+          top: AppSpacing.s14,
         )
       else
         _padded(
-          ScheduleDaySection(day: day, today: cubit.today, onTap: _onSlot),
+          ScheduleDaySection(day: day, onTap: _onSlot),
+          top: AppSpacing.s14,
         ),
     ];
   }

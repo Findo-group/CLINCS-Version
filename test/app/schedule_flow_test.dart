@@ -7,6 +7,7 @@ import 'package:urclinic_clinic_app/core/l10n/app_locales.dart';
 import 'package:urclinic_clinic_app/features/branches/presentation/cubit/branch_cubit.dart';
 import 'package:urclinic_clinic_app/features/schedule/presentation/pages/phone_booking_page.dart';
 import 'package:urclinic_clinic_app/features/schedule/presentation/pages/schedule_page.dart';
+import 'package:urclinic_clinic_app/features/schedule/presentation/widgets/schedule_parts.dart';
 
 import '../helpers/auth_fakes.dart';
 import '../helpers/pump_app.dart';
@@ -105,25 +106,29 @@ void main() {
   ) async {
     await start(tester);
     expect(find.text('د. فهد الرشيدي'), findsOneWidget);
-    expect(find.text('تقويم الأسنان، طب الأسنان التجميلي'), findsOneWidget);
-    expect(find.text('مليان'), findsOneWidget);
-    expect(find.text('١١ وقت، ٧ متاح'), findsOneWidget);
+    // The demo: the title, the date field, the number of times, no count
+    // of free ones under the days.
+    expect(
+      find.text(
+        'اختار اليوم والطبيب. اضغط على أي وقت عشان تحجز بالتلفون أو تسكّره أو تفتحه.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('أو اختار تاريخ (لين ٩٠ يوم)'), findsOneWidget);
+    expect(find.text('مليان'), findsNothing);
+    expect(find.text('١١ وقت'), findsOneWidget);
     expect(find.text('عبدالرحمن الشمري'), findsOneWidget);
     expect(find.text('مسكّر'), findsWidgets);
-    expect(find.text('متاح، اضغطه للحجز بالتلفون'), findsOneWidget);
-  });
-
-  testWidgets('a full day says every start is booked', (tester) async {
-    await start(tester);
-    await tap(tester, find.text('مليان'));
-    expect(find.text('كل الأوقات محجوزة'), findsOneWidget);
+    // The key has the four kinds of the demo.
+    expect(find.text('من البرنامج'), findsOneWidget);
+    expect(find.text('بالتلفون'), findsOneWidget);
   });
 
   testWidgets('the doctor picker searches in either language (R67)', (
     tester,
   ) async {
     await start(tester);
-    await tap(tester, find.text('تغيير'));
+    await tap(tester, find.text('د. فهد الرشيدي'));
     expect(find.text('اختار الطبيب'), findsOneWidget);
     await tester.enterText(find.byType(TextField).last, 'xyz');
     await tester.pumpAndSettle();
@@ -138,15 +143,14 @@ void main() {
     // Wednesday: on leave.
     await tap(tester, find.text('الأربعاء').first);
     expect(find.text('الطبيب في إجازة بهاليوم'), findsOneWidget);
-    expect(find.text('اختار يوم ثاني أو طبيب ثاني.'), findsOneWidget);
   });
 
   testWidgets('an off day, and a date from the calendar (R66)', (tester) async {
     await start(tester);
     await tap(tester, find.text('الجمعة').first);
-    expect(find.text('الطبيب ما يداوم بهاليوم'), findsOneWidget);
+    expect(find.text('ما في أوقات بهاليوم'), findsOneWidget);
 
-    await tap(tester, find.text('تاريخ ثاني'));
+    await tap(tester, find.byType(PickerField).first);
     expect(find.text('اختار التاريخ'), findsOneWidget);
     await tap(tester, find.bySemanticsLabel('الشهر اللي بعد'));
     await tap(tester, find.text('١٤').last);
@@ -158,6 +162,7 @@ void main() {
     tester,
   ) async {
     await start(tester);
+    final free = find.text('متاح').evaluate().length;
     await tap(tester, find.text('٧:٠٠'));
     expect(find.byType(PhoneBookingPage), findsOneWidget);
     expect(find.text('حجز بالتلفون'), findsOneWidget);
@@ -183,7 +188,7 @@ void main() {
     expect(find.byType(PhoneBookingPage), findsNothing);
     expect(inToast('انحجز ٧:٠٠ مساءً لـ مريم الكندري'), findsOneWidget);
     expect(find.text('مريم الكندري'), findsOneWidget);
-    expect(find.text('١١ وقت، ٦ متاح'), findsOneWidget);
+    expect(find.text('متاح').evaluate().length, free - 1);
 
     // Today lists the new booking.
     await tap(
@@ -204,7 +209,7 @@ void main() {
 
     await tap(tester, find.text('اختار وقت ثاني'));
     expect(find.byType(PhoneBookingPage), findsNothing);
-    expect(find.text('١١ وقت، ٦ متاح'), findsOneWidget);
+    // 7:00 went to the other caller.
 
     await tap(tester, find.text('٧:٣٠'));
     expect(find.text('مريم الكندري'), findsOneWidget);
@@ -219,16 +224,17 @@ void main() {
 
   testWidgets('close a start without a booking, then open it', (tester) async {
     await start(tester);
+    final free = find.text('متاح').evaluate().length;
     await tap(tester, find.text('٨:٠٠'));
     await tap(tester, find.text('تسكير الوقت بدون حجز'));
     expect(inToast('انسكّر ٨:٠٠ مساءً بدون حجز'), findsOneWidget);
-    expect(find.text('١١ وقت، ٦ متاح'), findsOneWidget);
+    expect(find.text('متاح').evaluate().length, free - 1);
 
     await tap(tester, find.text('٨:٠٠'));
     expect(find.text('وقت مسكّر'), findsOneWidget);
     await tap(tester, find.text('فتح الوقت'));
     expect(inToast('انفتح الوقت ورجع متاح'), findsOneWidget);
-    expect(find.text('١١ وقت، ٧ متاح'), findsOneWidget);
+    expect(find.text('متاح').evaluate().length, free);
   });
 
   testWidgets('a booked start opens its appointment', (tester) async {

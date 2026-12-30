@@ -6,6 +6,9 @@ follow SemVer 0.x until the first store release.
 ## [Unreleased]
 
 ### Changed
+- Schedule follows the demo: a title with a sub line, fourteen day chips
+  without free counts, framed date and doctor fields, the day card with its
+  number of times, and a four-colour key.
 - The page body sits flat under the blue header, without the rounded edge,
   as in the demo (every page that uses `HeaderLayout`).
 - Today follows the demo: a title with a sub line, five framed counters

@@ -3,21 +3,17 @@ import 'package:flutter/material.dart';
 import 'package:urclinic_clinic_app/core/design_system/app_spacing.dart';
 import 'package:urclinic_clinic_app/core/design_system/app_theme_context.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/skeleton.dart';
+import 'package:urclinic_clinic_app/core/design_system/widgets/status_badge.dart';
 import 'package:urclinic_clinic_app/core/text/app_format.dart';
-import 'package:urclinic_clinic_app/core/time/clock.dart';
 import 'package:urclinic_clinic_app/features/appointments/domain/entities/schedule.dart';
 import 'package:urclinic_clinic_app/features/schedule/presentation/widgets/schedule_parts.dart';
 
+/// The chosen day (the demo): its date with how many times it has, then
+/// the starts and the colour key, or the one line saying why there are none.
 class ScheduleDaySection extends StatelessWidget {
-  const ScheduleDaySection({
-    super.key,
-    required this.day,
-    required this.today,
-    required this.onTap,
-  });
+  const ScheduleDaySection({required this.day, required this.onTap, super.key});
 
   final DoctorDay day;
-  final DateTime today;
   final ValueChanged<Slot> onTap;
 
   @override
@@ -26,27 +22,8 @@ class ScheduleDaySection extends StatelessWidget {
     final colors = context.colors;
     final texts = context.texts;
     final date = format.date(day.date, withWeekday: true);
-    final title = isSameDay(day.date, today)
-        ? 'sched_day_today'.tr(namedArgs: {'date': date})
-        : date;
     final working = day.kind == DayKind.working;
-    final free = day.freeCount;
     final times = day.slots.map((slot) => slot.at).toSet().length;
-    final summary = !working
-        ? null
-        : !day.availabilityKnown
-        ? 'sched_availability_unknown'.tr()
-        : free == 0
-        ? 'sched_all_booked'.tr()
-        : 'sched_day_summary'.tr(
-            namedArgs: {
-              'times': 'sched_times'.plural(
-                times,
-                args: [format.number(times)],
-              ),
-              'free': format.number(free),
-            },
-          );
     return Semantics(
       container: true,
       label: 'sched_day_label'.tr(namedArgs: {'date': date}),
@@ -55,53 +32,53 @@ class ScheduleDaySection extends StatelessWidget {
         decoration: BoxDecoration(
           color: context.scheme.surface,
           borderRadius: BorderRadius.circular(AppRadius.card),
+          border: Border.all(color: colors.line),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: AppSpacing.s12,
+          spacing: AppSpacing.s10,
           children: [
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.end,
+            Row(
               spacing: AppSpacing.s8,
               children: [
-                Semantics(
-                  header: true,
-                  child: Text(
-                    title,
-                    style: texts.bodyLarge.copyWith(
-                      color: colors.navy,
-                      fontWeight: FontWeight.w600,
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      date,
+                      style: texts.title.copyWith(color: colors.navy),
                     ),
                   ),
                 ),
-                if (summary != null) Text(summary, style: texts.caption),
+                if (working)
+                  StatusBadge(
+                    label: 'sched_times'.plural(
+                      times,
+                      args: [format.number(times)],
+                    ),
+                    tone: StatusTone.neutral,
+                  ),
               ],
             ),
             if (working) ...[
+              // ASSUMPTION(design): the demo has no word for a day whose
+              // availability the contract cannot confirm; kept (STATUS).
+              if (!day.availabilityKnown)
+                Text(
+                  'sched_availability_unknown'.tr(),
+                  style: texts.caption.copyWith(color: colors.muted),
+                ),
               SlotGrid(slots: day.slots, onTap: onTap),
               SlotLegend(availabilityKnown: day.availabilityKnown),
             ] else
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.s16),
-                child: Column(
-                  spacing: AppSpacing.s6,
-                  children: [
-                    Text(
-                      day.kind == DayKind.leave
-                          ? 'sched_leave_title'.tr()
-                          : 'sched_off_title'.tr(),
-                      textAlign: TextAlign.center,
-                      style: texts.bodyLarge.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    Text(
-                      'sched_off_text'.tr(),
-                      textAlign: TextAlign.center,
-                      style: texts.caption,
-                    ),
-                  ],
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.s10),
+                child: Text(
+                  day.kind == DayKind.leave
+                      ? 'sched_leave_title'.tr()
+                      : 'sched_off_title'.tr(),
+                  textAlign: TextAlign.center,
+                  style: texts.caption.copyWith(color: colors.muted),
                 ),
               ),
           ],

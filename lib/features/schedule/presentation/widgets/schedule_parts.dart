@@ -43,15 +43,14 @@ String doctorInitials(Doctor doctor, String languageCode) {
 /// The Arabic article, from code points so no Arabic sits in source.
 final _article = String.fromCharCodes(const [0x0627, 0x0644]);
 
-/// Fourteen days from today, then «تاريخ ثاني» (canvas Schedule, R66).
-/// Each day shows its free starts, «مليان» when none is left.
+/// Fourteen days from today, the day's name over its number (the demo).
+/// A date further on is chosen in the field under it (R66).
 class DayStrip extends StatelessWidget {
   const DayStrip({
     required this.days,
     required this.selected,
     required this.today,
     required this.onSelect,
-    required this.onOtherDate,
     super.key,
   });
 
@@ -59,73 +58,35 @@ class DayStrip extends StatelessWidget {
   final DateTime? selected;
   final DateTime today;
   final ValueChanged<DateTime> onSelect;
-  final VoidCallback onOtherDate;
 
   @override
   Widget build(BuildContext context) {
     final format = AppFormat.of(context);
-    final inStrip = days.any(
-      (d) => selected != null && isSameDay(d.date, selected!),
-    );
     return Semantics(
       container: true,
       label: 'sched_days_label'.tr(),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsetsDirectional.only(
-                  start: AppSpacing.screenGutter,
-                  end: AppSpacing.s8,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsetsDirectional.symmetric(
+          horizontal: AppSpacing.screenGutter,
+        ),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpacing.s8,
+            children: [
+              for (final day in days)
+                _DayChip(
+                  label: isSameDay(day.date, today)
+                      ? 'sched_today'.tr()
+                      : format.weekday(day.date),
+                  number: format.number(day.date.day),
+                  selected: selected != null && isSameDay(day.date, selected!),
+                  semantics: format.date(day.date, withWeekday: true),
+                  onTap: () => onSelect(day.date),
                 ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: AppSpacing.s8,
-                  children: [
-                    for (final day in days)
-                      _DayChip(
-                        label: isSameDay(day.date, today)
-                            ? 'sched_today'.tr()
-                            : format.weekday(day.date),
-                        number: format.number(day.date.day),
-                        note: switch (day.kind) {
-                          DayKind.working when !day.availabilityKnown => null,
-                          DayKind.working when day.freeCount > 0 =>
-                            'sched_free_count'.tr(
-                              namedArgs: {
-                                'count': format.number(day.freeCount),
-                              },
-                            ),
-                          DayKind.working => 'sched_full'.tr(),
-                          // ASSUMPTION(design): no word under a day the
-                          // doctor does not work (STATUS D-029).
-                          _ => null,
-                        },
-                        hasFree: day.freeCount > 0,
-                        selected:
-                            selected != null && isSameDay(day.date, selected!),
-                        semantics: format.date(day.date, withWeekday: true),
-                        onTap: () => onSelect(day.date),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsetsDirectional.only(
-                end: AppSpacing.screenGutter,
-              ),
-              child: _OtherDate(
-                picked: inStrip || selected == null
-                    ? null
-                    : format.date(selected!),
-                onTap: onOtherDate,
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -136,8 +97,6 @@ class _DayChip extends StatelessWidget {
   const _DayChip({
     required this.label,
     required this.number,
-    required this.note,
-    required this.hasFree,
     required this.selected,
     required this.semantics,
     required this.onTap,
@@ -145,8 +104,6 @@ class _DayChip extends StatelessWidget {
 
   final String label;
   final String number;
-  final String? note;
-  final bool hasFree;
   final bool selected;
   final String semantics;
   final VoidCallback onTap;
@@ -155,20 +112,22 @@ class _DayChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final texts = context.texts;
-    final soft = selected ? colors.logoAccent : colors.muted;
     return Semantics(
       button: true,
       selected: selected,
-      label: AppFormat.of(context).list([semantics, ?note]),
+      label: semantics,
       excludeSemantics: true,
       child: Material(
         color: selected ? colors.navy : context.scheme.surface,
-        borderRadius: BorderRadius.circular(AppRadius.control),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.control),
+          side: BorderSide(color: selected ? colors.navy : colors.line),
+        ),
         child: InkWell(
           borderRadius: BorderRadius.circular(AppRadius.control),
           onTap: onTap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 56, minHeight: 72),
+            constraints: const BoxConstraints(minWidth: 58, minHeight: 64),
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.s6,
@@ -176,11 +135,12 @@ class _DayChip extends StatelessWidget {
               ),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
+                spacing: AppSpacing.s2,
                 children: [
                   Text(
                     label,
                     style: texts.micro.copyWith(
-                      color: soft,
+                      color: selected ? colors.logoAccent : colors.muted,
                       fontWeight: FontWeight.w400,
                     ),
                   ),
@@ -191,17 +151,6 @@ class _DayChip extends StatelessWidget {
                       height: 1.2,
                     ),
                   ),
-                  if (note != null)
-                    Text(
-                      note!,
-                      style: texts.micro.copyWith(
-                        color: selected
-                            ? colors.logoAccent
-                            : hasFree
-                            ? colors.success
-                            : colors.muted,
-                      ),
-                    ),
                 ],
               ),
             ),
@@ -212,154 +161,69 @@ class _DayChip extends StatelessWidget {
   }
 }
 
-/// «تاريخ ثاني», or the chosen date when it is past the strip.
-class _OtherDate extends StatelessWidget {
-  const _OtherDate({required this.picked, required this.onTap});
+/// A label over a framed button that shows the choice and opens its list
+/// (the demo's date and doctor fields).
+class PickerField extends StatelessWidget {
+  const PickerField({
+    required this.label,
+    required this.value,
+    required this.onTap,
+    super.key,
+  });
 
-  final String? picked;
+  final String label;
+  final String value;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final on = picked != null;
-    final ink = on ? context.scheme.onPrimary : context.scheme.primary;
-    return Semantics(
-      button: true,
-      selected: on,
-      label: on ? picked : 'sched_other_date_label'.tr(),
-      excludeSemantics: true,
-      child: CustomPaint(
-        foregroundPainter: on ? null : _DashedBorder(colors.iconSoft),
-        child: Material(
-          color: on ? colors.navy : Colors.transparent,
-          borderRadius: BorderRadius.circular(AppRadius.control),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(AppRadius.control),
-            onTap: onTap,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: 56, minHeight: 72),
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.s6),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  spacing: AppSpacing.s2,
-                  children: [
-                    Icon(AppIcons.date, size: 20, color: ink),
-                    Text(
-                      picked ?? 'sched_other_date'.tr(),
-                      style: context.texts.micro.copyWith(color: ink),
-                    ),
-                  ],
+    final texts = context.texts;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.s6,
+      children: [
+        Text(label, style: texts.caption.copyWith(color: colors.muted)),
+        Semantics(
+          button: true,
+          label: '$label: $value',
+          excludeSemantics: true,
+          child: Material(
+            color: context.scheme.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppRadius.control),
+              side: BorderSide(color: colors.controlLine),
+            ),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(AppRadius.control),
+              onTap: onTap,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: AppSizes.field),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.s14,
+                    vertical: AppSpacing.s10,
+                  ),
+                  child: Row(
+                    spacing: AppSpacing.s8,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          value,
+                          style: texts.bodyLarge.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      Icon(AppIcons.expand, size: 18, color: colors.muted),
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _DashedBorder extends CustomPainter {
-  const _DashedBorder(this.color);
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-    final path = Path()
-      ..addRRect(
-        RRect.fromRectAndRadius(
-          (Offset.zero & size).deflate(0.5),
-          const Radius.circular(AppRadius.control),
-        ),
-      );
-    for (final metric in path.computeMetrics()) {
-      for (var d = 0.0; d < metric.length; d += 7) {
-        canvas.drawPath(metric.extractPath(d, d + 4), paint);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DashedBorder old) => old.color != color;
-}
-
-/// The chosen doctor with «تغيير» (canvas Schedule, R67).
-class DoctorCard extends StatelessWidget {
-  const DoctorCard({required this.doctor, required this.onChange, super.key});
-
-  final Doctor doctor;
-  final VoidCallback onChange;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final texts = context.texts;
-    return Semantics(
-      button: true,
-      label: AppFormat.of(context).list([
-        '${'sched_doctor'.tr()}: ${doctorTitle(context, doctor)}',
-        doctorSpecialities(context, doctor),
-      ]),
-      hint: 'sched_change'.tr(),
-      excludeSemantics: true,
-      child: Material(
-        color: context.scheme.surface,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadius.card),
-          onTap: onChange,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.s14,
-              vertical: AppSpacing.s12,
-            ),
-            child: Row(
-              spacing: AppSpacing.s12,
-              children: [
-                DoctorAvatar(doctor: doctor),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'sched_doctor'.tr(),
-                        style: texts.label.copyWith(
-                          color: colors.muted,
-                          fontWeight: FontWeight.w400,
-                        ),
-                      ),
-                      Text(
-                        doctorTitle(context, doctor),
-                        style: texts.bodyLarge.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      Text(
-                        doctorSpecialities(context, doctor),
-                        style: texts.caption,
-                      ),
-                    ],
-                  ),
-                ),
-                Text(
-                  'sched_change'.tr(),
-                  style: texts.caption.copyWith(
-                    color: context.scheme.primary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+      ],
     );
   }
 }
@@ -437,8 +301,8 @@ class SlotTile extends StatelessWidget {
         availableSlotLabel(context, slot),
       ),
       SlotKind.past => (
-        colors.neutralSoft,
-        colors.disabled,
+        context.scheme.surface,
+        colors.muted,
         'sched_slot_past'.tr(),
       ),
       SlotKind.app || SlotKind.booked => (
@@ -471,7 +335,7 @@ class SlotTile extends StatelessWidget {
     final past = slot.kind == SlotKind.past;
     final interactive = !past;
     final tile = Container(
-      constraints: const BoxConstraints(minHeight: 56),
+      constraints: const BoxConstraints(minHeight: 62),
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.s6,
         vertical: AppSpacing.s6,
@@ -480,9 +344,11 @@ class SlotTile extends StatelessWidget {
         // A closed tile's fill comes with its stripes.
         color: slot.kind == SlotKind.closed ? null : fill,
         borderRadius: BorderRadius.circular(AppRadius.control),
-        border: slot.kind == SlotKind.free
-            ? Border.all(color: colors.successPulse, width: 1.5)
-            : null,
+        border: switch (slot.kind) {
+          SlotKind.free => Border.all(color: colors.successPulse),
+          SlotKind.past => Border.all(color: colors.line),
+          _ => null,
+        },
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -490,7 +356,7 @@ class SlotTile extends StatelessWidget {
           Text(
             format.clock(slot.at),
             style: context.texts.body.copyWith(
-              color: past ? colors.disabled : colors.ink,
+              color: colors.ink,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -525,12 +391,15 @@ class SlotTile extends StatelessWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(AppRadius.control),
           onTap: interactive ? onTap : null,
-          child: slot.kind == SlotKind.closed
-              ? CustomPaint(
-                  painter: Stripes(colors.track, colors.neutralSoft),
-                  child: tile,
-                )
-              : tile,
+          child: switch (slot.kind) {
+            SlotKind.closed => CustomPaint(
+              painter: Stripes(colors.track, colors.neutralSoft),
+              child: tile,
+            ),
+            // The demo fades a start that has passed.
+            SlotKind.past => Opacity(opacity: 0.5, child: tile),
+            _ => tile,
+          },
         ),
       ),
     );
@@ -573,7 +442,7 @@ class Stripes extends CustomPainter {
       old.color != color || old.background != background;
 }
 
-/// The colour key under the starts (R68; SRS names).
+/// The colour key under the starts: four kinds, as in the demo.
 class SlotLegend extends StatelessWidget {
   const SlotLegend({this.availabilityKnown = true, super.key});
 
@@ -599,7 +468,7 @@ class SlotLegend extends StatelessWidget {
             decoration: BoxDecoration(
               color: striped ? null : fill,
               borderRadius: BorderRadius.circular(3),
-              border: edge == null ? null : Border.all(color: edge, width: 1.5),
+              border: edge == null ? null : Border.all(color: edge),
             ),
           ),
         ),
@@ -613,25 +482,18 @@ class SlotLegend extends StatelessWidget {
       ],
     );
     return ExcludeSemantics(
-      child: Container(
-        padding: const EdgeInsetsDirectional.only(top: AppSpacing.s10),
-        decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: colors.neutralSoft)),
-        ),
-        child: Wrap(
-          spacing: AppSpacing.s14,
-          runSpacing: AppSpacing.s6,
-          children: [
-            if (availabilityKnown) ...[
-              item('sched_legend_free'.tr(), edge: colors.successPulse),
-              item('sched_slot_app'.tr(), fill: colors.primarySoft),
-              item('sched_slot_phone'.tr(), fill: colors.phoneSoft),
-              item('sched_slot_closed'.tr(), striped: true),
-            ] else
-              item('sched_slot_booked'.tr(), fill: colors.primarySoft),
-            item('sched_slot_past'.tr(), fill: colors.neutralSoft),
-          ],
-        ),
+      child: Wrap(
+        spacing: AppSpacing.s12,
+        runSpacing: AppSpacing.s6,
+        children: [
+          if (availabilityKnown) ...[
+            item('sched_legend_free'.tr(), edge: colors.successPulse),
+            item('sched_slot_app'.tr(), fill: colors.primarySoft),
+            item('sched_slot_phone'.tr(), fill: colors.phoneSoft),
+            item('sched_slot_closed'.tr(), striped: true),
+          ] else
+            item('sched_slot_booked'.tr(), fill: colors.primarySoft),
+        ],
       ),
     );
   }
