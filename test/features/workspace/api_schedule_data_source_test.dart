@@ -1,6 +1,12 @@
+import 'dart:io';
+
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:urclinic_clinic_app/core/error/app_exception.dart';
+import 'package:urclinic_clinic_app/core/error/failure.dart';
+import 'package:urclinic_clinic_app/core/result/result.dart';
 import 'package:urclinic_clinic_app/core/time/clock.dart';
+import 'package:urclinic_clinic_app/features/appointments/data/repositories/schedule_repository_impl.dart';
 import 'package:urclinic_clinic_app/features/appointments/domain/entities/catalogue.dart';
 import 'package:urclinic_clinic_app/features/appointments/domain/entities/schedule.dart';
 import 'package:urclinic_clinic_app/features/branches/domain/entities/branch.dart';
@@ -225,7 +231,105 @@ void main() {
       hasLength(1),
     );
   });
+
+  // The clinic website closes a time with POST /phone-bookings and
+  // {branchId, doctorId, day, time, reason}, no patient (seen 2026-12-30).
+  // `clinic-v1.yaml` does not have that body yet (gate ب٢).
+  group('a time closed without a patient', () {
+    final at = DateTime(2027, 1, 3, 11);
+
+    Future<List<Slot>> slotsAt11() async {
+      final day = (await source.days('1', '7', DateTime(2027, 1, 3), 1)).single;
+      return day.slots.where((slot) => slot.at == at).toList();
+    }
+
+    // Answers with the closed time in the snapshot, and [delete] on opening.
+    List<String> withClosedTime(ResponseBody Function() delete) {
+      final sent = <String>[];
+      adapter.respond = (request) {
+        if (request.path == '/bootstrap') {
+          return jsonResponse(200, {
+            ..._bootstrap,
+            'blocked': [_closedTime],
+          });
+        }
+        sent.add('${request.method} ${request.path}');
+        return delete();
+      };
+      return sent;
+    }
+
+    test('closing is not connected yet: nothing is sent', () async {
+      final result = await ScheduleRepositoryImpl(
+        source,
+      ).closeSlot('1', '7', at);
+      expect((result as Err<void>).failure, isA<ServerFailure>());
+      expect(adapter.paths, isEmpty);
+    });
+
+    test('it shows as closed, takes the place and is no booking', () async {
+      withClosedTime(emptyResponse);
+      final slot = (await slotsAt11()).single;
+      expect(slot.kind, SlotKind.closed);
+      expect(slot.blockId, '55');
+      expect(slot.appointment, isNull);
+    });
+
+    test('opening it deletes the record and frees the time', () async {
+      final sent = withClosedTime(emptyResponse);
+      final result = await ScheduleRepositoryImpl(
+        source,
+      ).openClosedSlot('1', '7', at, blockId: '55');
+      expect(result, isA<Ok<void>>());
+      expect(sent, ['DELETE /phone-bookings/55']);
+      expect((await slotsAt11()).single.kind, SlotKind.free);
+    });
+
+    for (final (name, answer, failure) in [
+      (
+        'a 404',
+        () => jsonResponse(404, {'message': 'refused'}),
+        isA<NotFoundFailure>(),
+      ),
+      (
+        'a 409',
+        () => jsonResponse(409, {'message': 'refused'}),
+        isA<ConflictFailure>(),
+      ),
+      (
+        'a 500',
+        () => jsonResponse(500, {'message': 'refused'}),
+        isA<ServerFailure>(),
+      ),
+      (
+        'no connection',
+        () => throw const SocketException('offline'),
+        isA<NetworkFailure>(),
+      ),
+    ]) {
+      test('$name on opening is a failure and it stays closed', () async {
+        final sent = withClosedTime(answer);
+        final result = await ScheduleRepositoryImpl(
+          source,
+        ).openClosedSlot('1', '7', at, blockId: '55');
+        expect((result as Err<void>).failure, failure);
+        expect(sent, hasLength(1));
+        expect((await slotsAt11()).single.kind, SlotKind.closed);
+      });
+    }
+  });
 }
+
+// ASSUMPTION(api): the website's closed time comes back in `blocked[]` with
+// the fields it was sent with and no `patient`; the answer was not captured.
+const _closedTime = {
+  'id': 55,
+  'branchId': 1,
+  'doctorId': 7,
+  'day': '2027-01-03',
+  'time': '11:00',
+  'reason': 'test',
+};
 
 const _receipt = {
   'id': 6,

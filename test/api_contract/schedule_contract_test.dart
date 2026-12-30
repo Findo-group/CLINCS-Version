@@ -151,9 +151,12 @@ void main() {
           'closed',
           'withoutPatient',
           'blocked',
+          // The clinic website already sends {branchId, doctorId, day, time,
+          // reason} and no patient (seen 2026-12-30).
+          'reason',
         ].any((key) => hasKey(bookingBody, key));
         expect(
-          closing.isEmpty && !hasFlag,
+          closing.isEmpty && !hasFlag && isRequired(bookingBody, 'name'),
           isTrue,
           reason:
               'The backend can now close a time without a patient '
