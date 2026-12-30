@@ -139,7 +139,7 @@ Data column: `mock` → `connected` → `confirmed` (endpoint confirmed by the b
 | D-076 | One `blocked` item counts as one closed time of its day (Q-6) | `blocked[]` items are undescribed | Backend describes them |
 | D-077 | Every 409 on attendance or cancel reads as stale: the shared conflict text shows and the day reloads from the server; 422 shows the shared validation text (Q-7) | No message codes are listed | Backend lists them |
 | D-078 | Attendance keeps the status sent and the `updatedAt` returned; cancel keeps the reason sent (Q-8, Q-9) | Both answers carry no appointment | Backend confirms |
-| D-079 | Today reloads `/bootstrap` on retry after a failure, when the app comes back, and after a 409; a branch switch reuses the snapshot (Q-10, Q-11) | No light endpoint, push or interval | Backend answers |
+| D-079 | Today and Schedule reload `/bootstrap` every 30 seconds while the app is on screen (our interval), on retry after a failure, when the app comes back, on entering Schedule, and after a 409; a branch switch reuses the snapshot (Q-10, Q-11) | No light endpoint, push or interval | Backend answers |
 | D-080 | The patient's name shows in Arabic when given, else English; doctor and speciality names follow the interface language, an empty side showing the other (Q-12, Q-13) | `Bilingual` everywhere | Backend answers |
 | D-081 | Notifications keep the doctor and speciality names in Arabic | `ClinicNotification` holds one name | Notifications are connected |
 | D-082 | `CLAUDE.md` asks for `env/mock.json`, but `AppConfig` refuses mock mode since the server connection | Owner switched the app to the server | Owner updates `CLAUDE.md` or brings mock mode back |

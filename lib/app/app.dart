@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -64,10 +66,21 @@ class _AppState extends State<App> {
 
   late final AppLifecycleListener _lifecycle;
 
+  /// How often the open app asks the server for bookings and requests made
+  /// elsewhere.
+  // ASSUMPTION(api): Q-11, there is no push yet and the interval is ours.
+  static const _pollEvery = Duration(seconds: 30);
+  Timer? _poll;
+  bool _refreshing = false;
+
   @override
   void initState() {
     super.initState();
-    _lifecycle = AppLifecycleListener(onResume: _onResume);
+    _lifecycle = AppLifecycleListener(
+      onResume: _onResume,
+      onHide: _stopPolling,
+    );
+    _startPolling();
     _today.startClock();
     if (_session.state.isSignedIn) _loadClinic();
   }
@@ -75,6 +88,7 @@ class _AppState extends State<App> {
   @override
   void dispose() {
     _lifecycle.dispose();
+    _stopPolling();
     _today.stopClock();
     if (widget.router == null) {
       _router.dispose();
@@ -83,16 +97,37 @@ class _AppState extends State<App> {
     super.dispose();
   }
 
-  /// Back from the background, Today asks the server again. Schedule and
-  /// «كل المواعيد» follow: a closed time can change with no appointment.
-  // ASSUMPTION(api): Q-11, no push or polling interval is defined.
   void _onResume() {
-    if (_session.state.isSignedIn) {
-      _today.syncClock();
-      _today.refresh(fromServer: true).then((_) {
-        _schedule.refresh();
-        _all.refresh();
-      }).ignore();
+    if (_session.state.isSignedIn) _today.syncClock();
+    _refreshFromServer().ignore();
+    _startPolling();
+  }
+
+  void _startPolling() {
+    _poll?.cancel();
+    _poll = Timer.periodic(_pollEvery, (_) => _refreshFromServer().ignore());
+  }
+
+  /// Nothing is asked while the app is in the background.
+  void _stopPolling() {
+    _poll?.cancel();
+    _poll = null;
+  }
+
+  /// Today asks the server again, silently. Schedule and «كل المواعيد»
+  /// follow: another day's booking or a closed time changes neither of
+  /// Today's lists. Skipped while a change is being saved in Schedule.
+  Future<void> _refreshFromServer() async {
+    if (_refreshing || !_session.state.isSignedIn || _schedule.state.busy) {
+      return;
+    }
+    _refreshing = true;
+    try {
+      await _today.refresh(fromServer: true);
+      if (!mounted) return;
+      await Future.wait([_schedule.refresh(), _all.refresh()]);
+    } finally {
+      _refreshing = false;
     }
   }
 

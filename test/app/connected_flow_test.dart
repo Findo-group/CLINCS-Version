@@ -537,6 +537,68 @@ void main() {
     },
   );
 
+  connectedTest('a website booking appears by itself while the app is open', (
+    tester,
+  ) async {
+    FlutterSecureStorage.setMockInitialValues({
+      'clinic_session:${AppConfig.baseUrl}': 'test-token',
+    });
+    var booked = false;
+    final adapter = FakeHttpAdapter((request) {
+      expectSync(request.path, '/bootstrap');
+      return jsonResponse(
+        200,
+        _scheduleBootstrap([
+          if (booked)
+            for (final (id, day) in [(46, '2027-01-15'), (47, '2027-01-16')])
+              {
+                'id': id,
+                'branchId': 1,
+                'doctorId': 7,
+                'day': day,
+                'time': '14:15',
+                'patient': {'name': 'Website patient $id'},
+              },
+        ]),
+      );
+    });
+    await start(tester, adapter);
+    expect(find.text('Website patient 46'), findsNothing);
+
+    booked = true;
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pumpAndSettle();
+    expect(find.text('Website patient 46'), findsOneWidget);
+    // Schedule follows, another day's booking included.
+    expect(
+      sl<ScheduleCubit>().state.strip
+          .expand((day) => day.slots)
+          .map((slot) => slot.appointment?.id),
+      containsAll(['phone:46', 'phone:47']),
+    );
+
+    // In the background nothing is asked.
+    final asked = adapter.paths.length;
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pump(const Duration(minutes: 5));
+    expect(adapter.paths, hasLength(asked));
+    for (final state in [
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pumpAndSettle();
+    expect(adapter.paths, hasLength(asked + 1));
+  });
+
   for (final entry in ['entering the tab', 'coming back to the app']) {
     connectedTest('a time opened on the website opens here on $entry', (
       tester,
@@ -817,9 +879,12 @@ void main() {
     FlutterSecureStorage.setMockInitialValues({
       'clinic_session:${AppConfig.baseUrl}': 'test-token',
     });
+    var online = true;
     final adapter = FakeHttpAdapter((request) {
       expectSync(request.path, '/bootstrap');
-      return jsonResponse(200, _today);
+      return online
+          ? jsonResponse(200, _today)
+          : jsonResponse(503, {'message': 'unavailable'});
     });
     await start(tester, adapter);
     await tester.tap(
@@ -832,13 +897,15 @@ void main() {
     expect(find.byType(AttendancePage), findsOneWidget);
     expect(find.text('Started patient'), findsOneWidget);
     expect(find.text('Later patient'), findsNothing);
+    // The clock alone does it: the automatic refresh gets no answer.
+    expect(adapter.paths, ['/bootstrap', '/bootstrap']);
+    online = false;
     clock.current = DateTime(2027, 1, 15, 11);
     await tester.pump(const Duration(hours: 2));
     await tester.pumpAndSettle();
 
     expect(find.text('Later patient'), findsOneWidget);
     expect(find.widgetWithText(AppButton, 'Attended'), findsNWidgets(2));
-    expect(adapter.paths, ['/bootstrap', '/bootstrap']);
   });
 
   connectedTest('attendance disables both actions while the server saves', (
