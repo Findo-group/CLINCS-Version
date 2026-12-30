@@ -37,8 +37,8 @@ enum BranchStatusKind {
 
 /// One branch status line under the header (canvas PublishBar): title in
 /// the status colour, one line of explanation, and the next step. Shown on
-/// Today, the clinic profile and the delete-approved page, as drawn
-/// (owner decision 2026-12-06; the plan says "every page").
+/// the four main tabs, the clinic profile and the delete-approved page,
+/// as in the demo.
 class PublishBar extends StatelessWidget {
   const PublishBar({
     required this.kind,

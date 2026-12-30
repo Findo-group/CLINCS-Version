@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:urclinic_clinic_app/app/router/app_routes.dart';
+import 'package:urclinic_clinic_app/app/shell/shell_profile_page.dart';
 import 'package:urclinic_clinic_app/core/di/service_locator.dart';
 import 'package:urclinic_clinic_app/core/time/clock.dart';
 import 'package:urclinic_clinic_app/features/auth/presentation/session/session_cubit.dart';
@@ -25,6 +26,7 @@ class ShellMorePage extends StatelessWidget {
       (c) => c.state.needingAttendance(clock.now()).length,
     );
     return MorePage(
+      top: const ShellStatusBar(root: _root),
       attendanceCount: count,
       onOpen: (destination) => context.push(
         '$_root/${switch (destination) {

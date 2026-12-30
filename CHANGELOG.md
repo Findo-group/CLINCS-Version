@@ -6,6 +6,8 @@ follow SemVer 0.x until the first store release.
 ## [Unreleased]
 
 ### Changed
+- The publish bar shows on all four tabs, and the header puts the branch in a
+  framed box with the date under it, as in the approved demo.
 - The app font is IBM Plex Sans Arabic, as in the approved demo; Cairo is
   removed (ADR 0020). Sizes, weights and line height do not change.
 

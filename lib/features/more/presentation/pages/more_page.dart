@@ -26,6 +26,7 @@ class MorePage extends StatelessWidget {
     required this.attendanceCount,
     required this.onOpen,
     required this.onSignOut,
+    required this.top,
     super.key,
   });
 
@@ -33,6 +34,9 @@ class MorePage extends StatelessWidget {
   final int attendanceCount;
   final ValueChanged<MoreDestination> onOpen;
   final VoidCallback? onSignOut;
+
+  /// The branch status bar, drawn first.
+  final Widget top;
 
   @override
   Widget build(BuildContext context) {
@@ -82,33 +86,43 @@ class MorePage extends StatelessWidget {
     };
     // A short fixed list: built whole, so every row is always there.
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpacing.screenGutter),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            'more_subtitle'.tr(),
-            style: texts.body.copyWith(color: colors.muted),
-          ),
-          const SizedBox(height: AppSpacing.s12),
-          GroupedCard(
-            children: [
-              for (final d in MoreDestination.values)
-                _MoreRow(
-                  icon: entry(d).$1,
-                  title: entry(d).$2,
-                  description: entry(d).$3,
-                  badge: d == MoreDestination.attendance && attendanceCount > 0
-                      ? AppFormat.of(context).number(attendanceCount)
-                      : null,
-                  onTap: () => onOpen(d),
+          top,
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.screenGutter),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'more_subtitle'.tr(),
+                  style: texts.body.copyWith(color: colors.muted),
                 ),
-            ],
+                const SizedBox(height: AppSpacing.s12),
+                GroupedCard(
+                  children: [
+                    for (final d in MoreDestination.values)
+                      _MoreRow(
+                        icon: entry(d).$1,
+                        title: entry(d).$2,
+                        description: entry(d).$3,
+                        badge:
+                            d == MoreDestination.attendance &&
+                                attendanceCount > 0
+                            ? AppFormat.of(context).number(attendanceCount)
+                            : null,
+                        onTap: () => onOpen(d),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.s16),
+                const _LanguageCard(),
+                const SizedBox(height: AppSpacing.s16),
+                _SignOutRow(onTap: onSignOut),
+              ],
+            ),
           ),
-          const SizedBox(height: AppSpacing.s16),
-          const _LanguageCard(),
-          const SizedBox(height: AppSpacing.s16),
-          _SignOutRow(onTap: onSignOut),
         ],
       ),
     );

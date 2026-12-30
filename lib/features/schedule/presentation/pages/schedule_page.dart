@@ -27,11 +27,15 @@ class SchedulePage extends StatefulWidget {
   const SchedulePage({
     required this.now,
     required this.onOpenPhoneBooking,
+    required this.top,
     this.notice,
     super.key,
   });
 
   final DateTime Function() now;
+
+  /// The branch status bar, drawn first.
+  final Widget top;
 
   /// Opens the phone form for a free start.
   final Future<PhoneBookingResult?> Function(PhoneBookingArgs args)
@@ -68,7 +72,7 @@ class _SchedulePageState extends State<SchedulePage> {
             : _body(context, state);
         return ListView(
           padding: const EdgeInsetsDirectional.only(bottom: AppSpacing.s24),
-          children: children,
+          children: [widget.top, ...children],
         );
       },
     );

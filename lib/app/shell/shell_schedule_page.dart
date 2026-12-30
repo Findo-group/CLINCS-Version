@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:urclinic_clinic_app/app/router/app_routes.dart';
+import 'package:urclinic_clinic_app/app/shell/shell_profile_page.dart';
 import 'package:urclinic_clinic_app/core/di/service_locator.dart';
 import 'package:urclinic_clinic_app/core/time/clock.dart';
 import 'package:urclinic_clinic_app/features/branches/domain/entities/branch.dart';
@@ -10,8 +11,8 @@ import 'package:urclinic_clinic_app/features/branches/presentation/cubit/branch_
 import 'package:urclinic_clinic_app/features/schedule/presentation/pages/phone_booking_page.dart';
 import 'package:urclinic_clinic_app/features/schedule/presentation/pages/schedule_page.dart';
 
-/// Schedule for the selected branch. The status bar stays on Today
-/// (owner: PublishBar where the canvas draws it; Schedule has none).
+/// Schedule for the selected branch, with its status bar on top (the demo
+/// draws it on all four tabs).
 class ShellSchedulePage extends StatelessWidget {
   const ShellSchedulePage({super.key});
 
@@ -26,6 +27,7 @@ class ShellSchedulePage extends StatelessWidget {
         (title: 'sched_branch_unpublished'.tr(), text: line);
     return SchedulePage(
       now: sl<Clock>().now,
+      top: const ShellStatusBar(root: _root),
       // Canvas prototype: a branch that is not open to patients has no
       // schedule, and says why.
       notice: switch (lifecycle) {

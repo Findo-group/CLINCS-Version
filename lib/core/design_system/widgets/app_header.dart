@@ -15,7 +15,7 @@ const headerPadding = EdgeInsetsDirectional.fromSTEB(
   38,
 );
 
-/// Header of the four main screens (canvas "AppHeader"): the branch name
+/// Header of the four main screens (the demo's top bar): the branch box
 /// opens "Choose branch", the bell shows the unread total and hides the
 /// number at zero (R54).
 class AppHeader extends StatelessWidget {
@@ -44,72 +44,91 @@ class AppHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final onPrimary = context.scheme.onPrimary;
+    // The demo: the branch sits in a framed box next to the bell, and the
+    // date runs under both.
     return SafeArea(
       bottom: false,
       child: Padding(
         padding: headerPadding,
-        child: Row(
-          spacing: AppSpacing.s12,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: AppSpacing.s10,
           children: [
-            Expanded(
-              child: Semantics(
-                button: true,
-                label: 'header_change_branch'.tr(),
-                child: InkWell(
-                  onTap: onBranchTap,
-                  borderRadius: BorderRadius.circular(AppRadius.control),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      minHeight: AppSizes.minTapTarget,
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          spacing: AppSpacing.s6,
-                          children: [
-                            Flexible(
-                              child: Text(
-                                branchName,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                // ASSUMPTION(design): the canvas uses 16,
-                                // which is off the type scale; title (17)
-                                // matches NestedHeader.
-                                style: context.texts.title.copyWith(
+            Row(
+              spacing: AppSpacing.s10,
+              children: [
+                Expanded(
+                  child: Semantics(
+                    button: true,
+                    label: 'header_change_branch'.tr(),
+                    excludeSemantics: true,
+                    child: Material(
+                      color: context.colors.headerControl,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.control),
+                        side: BorderSide(
+                          color: onPrimary.withValues(alpha: 0.25),
+                        ),
+                      ),
+                      child: InkWell(
+                        onTap: onBranchTap,
+                        borderRadius: BorderRadius.circular(AppRadius.control),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            minHeight: AppSizes.minTapTarget,
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.s10,
+                            ),
+                            child: Row(
+                              spacing: AppSpacing.s6,
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    branchName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: context.texts.body.copyWith(
+                                      color: onPrimary,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                                Icon(
+                                  AppIcons.expand,
+                                  size: 18,
                                   color: onPrimary,
                                 ),
-                              ),
+                              ],
                             ),
-                            Icon(AppIcons.expand, size: 18, color: onPrimary),
-                          ],
-                        ),
-                        Text(
-                          dateLabel,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.texts.caption.copyWith(
-                            color: context.colors.onHeaderMuted,
                           ),
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
-              ),
+                HeaderIconButton(
+                  icon: AppIcons.notifications,
+                  semanticLabel: 'header_notifications'.tr(),
+                  onPressed: onNotificationsTap,
+                  badge: unreadCount > 0
+                      ? _UnreadBadge(
+                          text: (countLabel ?? AppFormat.of(context).number)(
+                            unreadCount,
+                          ),
+                        )
+                      : null,
+                ),
+              ],
             ),
-            HeaderIconButton(
-              icon: AppIcons.notifications,
-              semanticLabel: 'header_notifications'.tr(),
-              onPressed: onNotificationsTap,
-              badge: unreadCount > 0
-                  ? _UnreadBadge(
-                      text: (countLabel ?? AppFormat.of(context).number)(
-                        unreadCount,
-                      ),
-                    )
-                  : null,
+            Text(
+              dateLabel,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.texts.caption.copyWith(
+                color: context.colors.onHeaderMuted,
+              ),
             ),
           ],
         ),

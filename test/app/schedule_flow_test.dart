@@ -257,7 +257,8 @@ void main() {
 
     branches.select('farwaniya');
     await tester.pumpAndSettle();
-    expect(find.text('الفرع محذوف'), findsOneWidget);
+    // The status bar and the schedule notice both say it.
+    expect(find.text('الفرع محذوف'), findsNWidgets(2));
   });
 
   testLayouts('Schedule and the phone form fit', (tester, layout) async {
