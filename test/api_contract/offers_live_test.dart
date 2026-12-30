@@ -99,10 +99,18 @@ void main() {
           'paused',
           'from',
           'to',
+          // Sent since 2026-12-30, not in the contract (Q-58, Q-64).
+          'discountType',
+          'adminReason',
         };
         final extra = {for (final offer in offers) ...offer.keys}
           ..removeAll(written);
         expect(extra, isEmpty, reason: 'The server sends more: read it.');
+        expect(
+          {for (final offer in offers) offer['discountType']},
+          {'percent'},
+          reason: 'Q-64: the app shows every discount as a percentage.',
+        );
       });
     });
 
