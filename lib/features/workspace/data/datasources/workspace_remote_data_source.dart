@@ -346,6 +346,7 @@ final class WorkspaceRemoteDataSource {
               'branches': final List<Object?> branches,
               'appointments': final List<Object?> appointments,
             }) {
+      _completePictureAddresses(body);
       final doctorRows = _items(body['doctors']);
       final doctorNames = {
         for (final row in [..._items(body['formerDoctors']), ...doctorRows])
@@ -515,6 +516,28 @@ final class WorkspaceRemoteDataSource {
   }
 
   static final _timePattern = RegExp(r'^([01]\d|2[0-3]):[0-5]\d$');
+
+  /// Every picture of `/bootstrap` gets an address the app can open, before
+  /// anything reads it.
+  void _completePictureAddresses(Map<String, Object?> body) {
+    void complete(Object? row, String key) {
+      if (row is Map<String, Object?> && row[key] is String) {
+        row[key] = _api.mediaAddress(row[key]);
+      }
+    }
+
+    complete(body['account'], 'logo');
+    for (final branch in _items(body['branches'])) {
+      complete(branch, 'logo');
+      complete(branch, 'photo');
+      for (final photo in _items(_map(branch)['insidePhotos'])) {
+        complete(photo, 'url');
+      }
+    }
+    for (final doctor in _items(body['doctors'])) {
+      complete(doctor, 'photo');
+    }
+  }
 
   static List<Object?> _items(Object? value) =>
       value is List<Object?> ? value : const [];

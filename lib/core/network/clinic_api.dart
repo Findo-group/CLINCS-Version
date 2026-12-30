@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:urclinic_clinic_app/core/error/app_exception.dart';
 import 'package:urclinic_clinic_app/core/logging/app_logger.dart';
 import 'package:urclinic_clinic_app/core/network/api_session.dart';
+import 'package:urclinic_clinic_app/core/network/media_url.dart';
 
 /// Sends clinic requests with the current credential and normalizes failures
 /// before they reach a repository's guard.
@@ -10,6 +11,10 @@ final class ClinicApi {
 
   final Dio _dio;
   final ApiSession _session;
+
+  /// A picture's address on this server, or null for none.
+  String? mediaAddress(Object? value) =>
+      mediaUrl(value, baseUrl: _dio.options.baseUrl);
 
   Future<T?> request<T>(
     String path, {

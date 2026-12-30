@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
@@ -55,6 +56,18 @@ void main() {
     expect(data.logo, const MediaImage('https://cdn.test/account.png'));
     expect(data.governorates.single.areas.single.id, '30');
     expect(data.insurers.map((i) => i.id), ['7', '8']);
+  });
+
+  test('a picture path from the server gets the server host', () async {
+    adapter.respond = (_) => jsonResponse(200, _workspaceWithPaths());
+
+    final data = await source.profile('1');
+
+    expect(data.logo, const MediaImage('https://api.test/storage/logo/a.png'));
+    expect(data.profile.branchImage?.url, 'https://api.test/storage/b.jpg');
+    expect(data.profile.gallery, const [
+      MediaImage('11', url: 'https://api.test/storage/gallery/11.jpg'),
+    ]);
   });
 
   test('a branch not in the snapshot is not found', () async {
@@ -461,3 +474,14 @@ const _branches = [
     ],
   },
 ];
+
+Map<String, Object?> _workspaceWithPaths() {
+  final body = jsonDecode(jsonEncode(_workspace)) as Map<String, Object?>;
+  (body['account']! as Map<String, Object?>)['logo'] = '/storage/logo/a.png';
+  final branch = (body['branches']! as List).first as Map<String, Object?>;
+  branch['photo'] = '/storage/b.jpg';
+  branch['insidePhotos'] = [
+    {'id': 11, 'url': '/storage/gallery/11.jpg'},
+  ];
+  return body;
+}
