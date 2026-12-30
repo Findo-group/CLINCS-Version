@@ -83,12 +83,16 @@ class _AppState extends State<App> {
     super.dispose();
   }
 
-  /// Back from the background, Today asks the server again.
+  /// Back from the background, Today asks the server again. Schedule and
+  /// «كل المواعيد» follow: a closed time can change with no appointment.
   // ASSUMPTION(api): Q-11, no push or polling interval is defined.
   void _onResume() {
     if (_session.state.isSignedIn) {
       _today.syncClock();
-      _today.refresh(fromServer: true);
+      _today.refresh(fromServer: true).then((_) {
+        _schedule.refresh();
+        _all.refresh();
+      }).ignore();
     }
   }
 

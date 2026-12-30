@@ -18,12 +18,14 @@ import 'package:urclinic_clinic_app/core/di/service_locator.dart';
 import 'package:urclinic_clinic_app/core/network/api_session.dart';
 import 'package:urclinic_clinic_app/core/time/clock.dart';
 import 'package:urclinic_clinic_app/features/all_appointments/presentation/pages/all_appointments_page.dart';
+import 'package:urclinic_clinic_app/features/appointments/domain/entities/schedule.dart';
 import 'package:urclinic_clinic_app/features/auth/presentation/widgets/auth_layout.dart';
 import 'package:urclinic_clinic_app/features/branches/presentation/cubit/branch_cubit.dart';
 import 'package:urclinic_clinic_app/features/notifications/data/datasources/mock_notification_permission.dart';
 import 'package:urclinic_clinic_app/features/notifications/domain/repositories/notification_permission.dart';
 import 'package:urclinic_clinic_app/features/patients/presentation/pages/patients_page.dart';
 import 'package:urclinic_clinic_app/features/patients/presentation/widgets/patient_card.dart';
+import 'package:urclinic_clinic_app/features/schedule/presentation/cubit/schedule_cubit.dart';
 import 'package:urclinic_clinic_app/features/schedule/presentation/pages/schedule_page.dart';
 import 'package:urclinic_clinic_app/features/schedule/presentation/widgets/phone_booking_sheet.dart';
 import 'package:urclinic_clinic_app/features/today/presentation/cubit/today_cubit.dart';
@@ -382,7 +384,7 @@ void main() {
       websiteBookingAdded = true;
       await tester.runAsync(() => sl<TodayCubit>().refresh(fromServer: true));
       await tester.pumpAndSettle();
-      expect(adapter.paths, ['/bootstrap', '/bootstrap']);
+      expect(adapter.paths, ['/bootstrap', '/bootstrap', '/bootstrap']);
       final phonePatient = find.text('Web phone patient');
       expect(phonePatient, findsOneWidget);
       await tester.ensureVisible(phonePatient);
@@ -399,7 +401,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(phonePatient, findsOneWidget);
-      expect(adapter.paths, ['/bootstrap', '/bootstrap']);
+      expect(adapter.paths, ['/bootstrap', '/bootstrap', '/bootstrap']);
     },
   );
 
@@ -526,12 +528,76 @@ void main() {
       expect(find.text('Phone test patient'), findsOneWidget);
       expect(adapter.paths, [
         '/bootstrap',
+        // Entering Schedule reads again.
+        '/bootstrap',
         '/phone-bookings',
         '/phone-bookings',
         '/bootstrap',
       ]);
     },
   );
+
+  for (final entry in ['entering the tab', 'coming back to the app']) {
+    connectedTest('a time opened on the website opens here on $entry', (
+      tester,
+    ) async {
+      FlutterSecureStorage.setMockInitialValues({
+        'clinic_session:${AppConfig.baseUrl}': 'test-token',
+      });
+      var closed = true;
+      final adapter = FakeHttpAdapter((request) {
+        expectSync(request.path, '/bootstrap');
+        return jsonResponse(200, {
+          ..._scheduleBootstrap(const []),
+          'blocked': [
+            if (closed)
+              {
+                'id': 46,
+                'branchId': 1,
+                'doctorId': 7,
+                'day': '2027-01-15',
+                'time': '13:00',
+              },
+          ],
+        });
+      });
+      await start(tester, adapter);
+      Future<void> tab(String name) async {
+        await tester.tap(
+          find.descendant(
+            of: find.byType(AppTabBar),
+            matching: find.text(name),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      bool shown() => sl<ScheduleCubit>().state.day!.slots.any(
+        (slot) => slot.kind == SlotKind.closed,
+      );
+      await tab('Schedule');
+      expect(shown(), isTrue);
+
+      closed = false;
+      if (entry == 'entering the tab') {
+        await tab('Today');
+        await tab('Schedule');
+      } else {
+        for (final state in [
+          AppLifecycleState.inactive,
+          AppLifecycleState.hidden,
+          AppLifecycleState.paused,
+          AppLifecycleState.hidden,
+          AppLifecycleState.inactive,
+          AppLifecycleState.resumed,
+        ]) {
+          tester.binding.handleAppLifecycleStateChanged(state);
+        }
+        await tester.pumpAndSettle();
+      }
+      expect(shown(), isFalse);
+    });
+  }
 
   connectedTest('More all appointments shows the server day and period', (
     tester,

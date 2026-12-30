@@ -253,9 +253,36 @@ final class ApiScheduleDataSource implements ScheduleRemoteDataSource {
           block.id != null &&
           (blockId == null || block.id == blockId),
     );
-    if (matches.length != 1) throw const ApiException(statusCode: 404);
+    if (matches.length != 1) {
+      // The screen may be older than the snapshot: the time was opened
+      // elsewhere and its record is already gone.
+      final known =
+          blockId == null ||
+          workspace.blocked.any((block) => block.id == blockId) ||
+          workspace.phoneBookings.any(
+            (booking) =>
+                AppointmentModel.phoneBookingId(booking.id).toString() ==
+                blockId,
+          );
+      if (known) throw const ApiException(statusCode: 404);
+      return;
+    }
     final id = matches.single.id!;
-    await _api.request<void>('/phone-bookings/$id', method: 'DELETE');
+    try {
+      await _api.request<void>('/phone-bookings/$id', method: 'DELETE');
+    } on ApiException catch (error) {
+      if (error.statusCode != 404) rethrow;
+      // The time may have been opened elsewhere (the clinic website) since
+      // the last read: the server decides whether it is still closed.
+      await _refreshWorkspace(credential);
+      if (!identical(credential, _workspace.credential)) rethrow;
+      final current = await _workspace.load();
+      final stillClosed = current.blocked.any(
+        (block) => block.branchId == branchId && block.id == id,
+      );
+      if (stillClosed) rethrow;
+      return;
+    }
     if (identical(credential, _workspace.credential)) {
       _workspace.removeBlockedStart(branchId, id);
     }

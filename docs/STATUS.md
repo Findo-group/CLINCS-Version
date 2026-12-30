@@ -13,7 +13,7 @@ Current state only. Update it in the same commit as the change.
 
 **More · All appointments:** Both views read the branch workspace. One day shows app and phone bookings, cancellations, legacy blocks and confirmed availability from published capacity. Existing bookings stay visible through leave, and the closed-time sheet releases a legacy block by its ID.
 
-**Schedule:** Schedule and All Appointments calculate remaining places from the same published capacity rules. The schedule shows a booking action alongside existing bookings while there is space. Draft schedules and incomplete occupancy data show unconfirmed availability.
+**Schedule:** Schedule and All Appointments calculate remaining places from the same published capacity rules. The schedule shows a booking action alongside existing bookings while there is space. Draft schedules and incomplete occupancy data show unconfirmed availability. Entering the tab and coming back to the app read the server again, and opening a time that was already opened on the clinic website succeeds.
 
 **Clinic profile:** The branch photo and gallery upload through the existing image picker. Bootstrap supplies their previews, and a pending preview can be refreshed without another upload. Gallery uploads preserve unsaved profile edits.
 

@@ -302,6 +302,43 @@ void main() {
       expect((await slotsAt11()).single.kind, SlotKind.free);
     });
 
+    test('a time already opened on the website ends up open here', () async {
+      var openedOnWebsite = false;
+      final sent = <String>[];
+      adapter.respond = (request) {
+        sent.add('${request.method} ${request.path}');
+        if (request.path == '/bootstrap') {
+          return jsonResponse(200, {
+            ..._bootstrap,
+            'blocked': [if (!openedOnWebsite) _closedTime],
+          });
+        }
+        return jsonResponse(404, {'message': 'not_found'});
+      };
+      expect((await slotsAt11()).single.kind, SlotKind.closed);
+      openedOnWebsite = true;
+
+      final result = await ScheduleRepositoryImpl(
+        source,
+      ).openClosedSlot('1', '7', at, blockId: '55');
+      expect(result, isA<Ok<void>>());
+      expect(sent, [
+        'GET /bootstrap',
+        'DELETE /phone-bookings/55',
+        'GET /bootstrap',
+      ]);
+      expect((await slotsAt11()).single.kind, SlotKind.free);
+    });
+
+    test('a time gone from the snapshot counts as open, unsent', () async {
+      expect((await source.days('1', '7', at, 1)).single.freeCount, 0);
+      final result = await ScheduleRepositoryImpl(
+        source,
+      ).openClosedSlot('1', '7', at, blockId: '55');
+      expect(result, isA<Ok<void>>());
+      expect(adapter.paths, ['/bootstrap']);
+    });
+
     for (final (name, answer, failure) in [
       (
         'a 404',

@@ -15,6 +15,7 @@ import 'package:urclinic_clinic_app/features/notifications/domain/repositories/n
 import 'package:urclinic_clinic_app/features/notifications/presentation/cubit/notifications_cubit.dart';
 import 'package:urclinic_clinic_app/features/notifications/presentation/cubit/notifications_state.dart';
 import 'package:urclinic_clinic_app/features/notifications/presentation/widgets/push_permission_sheet.dart';
+import 'package:urclinic_clinic_app/features/schedule/presentation/cubit/schedule_cubit.dart';
 import 'package:urclinic_clinic_app/features/today/presentation/cubit/today_cubit.dart';
 
 /// The frame around the four main screens: the tab bar with the selected
@@ -73,6 +74,24 @@ class _TabBar extends StatelessWidget {
 
   final StatefulNavigationShell navigationShell;
 
+  static const _scheduleTab = 1;
+
+  void _select(BuildContext context, int index) {
+    final current = navigationShell.currentIndex;
+    // Entering Schedule asks the server again: the clinic website may have
+    // booked, closed or opened a time since the last read.
+    if (index == _scheduleTab && index != current) {
+      final schedule = context.read<ScheduleCubit>();
+      context
+          .read<TodayCubit>()
+          .refresh(fromServer: true)
+          .then((_) => schedule.refresh())
+          .ignore();
+    }
+    // Tapping the active tab returns it to its first page.
+    navigationShell.goBranch(index, initialLocation: index == current);
+  }
+
   @override
   Widget build(BuildContext context) {
     // Today: appointments still to mark; Emergency: new requests (R63).
@@ -89,11 +108,7 @@ class _TabBar extends StatelessWidget {
       key: ValueKey(context.locale.languageCode),
       semanticLabel: 'shell_nav_label'.tr(),
       currentIndex: navigationShell.currentIndex,
-      onSelect: (index) => navigationShell.goBranch(
-        index,
-        // Tapping the active tab returns it to its first page.
-        initialLocation: index == navigationShell.currentIndex,
-      ),
+      onSelect: (index) => _select(context, index),
       items: [
         AppTabItem(
           label: 'shell_tab_today'.tr(),
