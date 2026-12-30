@@ -444,9 +444,17 @@ void main() {
       );
       await tap(find.text('4 open'));
       final form = find.byType(PhoneBookingForm);
+      // Closing a time without a booking is connected (Q-54).
       expect(
-        find.text('Closing a time is currently unavailable in the app.'),
-        findsOneWidget,
+        tester
+            .widget<AppButton>(
+              find.widgetWithText(
+                AppButton,
+                'Close the time without a booking',
+              ),
+            )
+            .disabledReason,
+        isNull,
       );
       final fields = find.descendant(
         of: form,

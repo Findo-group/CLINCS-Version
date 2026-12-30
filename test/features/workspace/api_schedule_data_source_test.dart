@@ -259,13 +259,30 @@ void main() {
       return sent;
     }
 
-    test('closing is not connected yet: nothing is sent', () async {
-      final result = await ScheduleRepositoryImpl(
-        source,
-      ).closeSlot('1', '7', at);
-      expect((result as Err<void>).failure, isA<ServerFailure>());
-      expect(adapter.paths, isEmpty);
-    });
+    test(
+      'closing sends the clinic site\'s request, then reads again',
+      () async {
+        final sent = <String>[];
+        adapter.respond = (request) {
+          sent.add('${request.method} ${request.path}');
+          return request.path == '/bootstrap'
+              ? jsonResponse(200, _bootstrap)
+              : jsonResponse(201, {
+                  'id': 9,
+                  'branchId': 1,
+                  'doctorId': 7,
+                  'day': '2027-01-03',
+                  'time': '11:00',
+                });
+        };
+        final result = await ScheduleRepositoryImpl(
+          source,
+        ).closeSlot('1', '7', at);
+        expect(result, isA<Ok<void>>());
+        expect(sent.first, 'POST /phone-bookings');
+        expect(sent, contains('GET /bootstrap'));
+      },
+    );
 
     test('it shows as closed, takes the place and is no booking', () async {
       withClosedTime(emptyResponse);

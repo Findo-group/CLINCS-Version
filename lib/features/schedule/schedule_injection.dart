@@ -4,6 +4,6 @@ import 'package:urclinic_clinic_app/features/schedule/presentation/cubit/schedul
 void registerScheduleDependencies(GetIt sl) {
   // One per session: the chosen doctor and date survive tab switches.
   sl.registerLazySingleton<ScheduleCubit>(
-    () => ScheduleCubit(sl(), sl(), sl(), canCloseWithoutBooking: false),
+    () => ScheduleCubit(sl(), sl(), sl()),
   );
 }

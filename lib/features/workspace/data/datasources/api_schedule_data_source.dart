@@ -10,7 +10,6 @@ import 'package:urclinic_clinic_app/features/appointments/domain/entities/appoin
 import 'package:urclinic_clinic_app/features/appointments/domain/entities/catalogue.dart';
 import 'package:urclinic_clinic_app/features/appointments/domain/entities/schedule.dart';
 import 'package:urclinic_clinic_app/features/branches/domain/entities/branch.dart';
-import 'package:urclinic_clinic_app/features/workspace/data/datasources/unconnected_operation.dart';
 import 'package:urclinic_clinic_app/features/workspace/data/datasources/workspace_remote_data_source.dart';
 import 'package:urclinic_clinic_app/features/workspace/domain/clinic_workspace.dart';
 import 'package:urclinic_clinic_app/features/workspace/domain/slot_availability.dart';
@@ -209,9 +208,33 @@ final class ApiScheduleDataSource implements ScheduleRemoteDataSource {
     }
   }
 
+  /// «تسكير الوقت بدون حجز»: the clinic site closes a time with
+  /// `POST /phone-bookings` carrying `{branchId, doctorId, day, time,
+  /// reason}` and no patient.
+  ///
+  /// ASSUMPTION(api): Q-54 — `clinic-v1.yaml` does not list this body and
+  /// the answers (Q-42) say there is no such path; the site does it, so the
+  /// same body is sent here. Whether `reason` is required, what it may hold
+  /// and whether the mobile API accepts it are unconfirmed.
   @override
-  Future<void> closeSlot(String branchId, String doctorId, DateTime at) async =>
-      unconnectedOperation();
+  Future<void> closeSlot(String branchId, String doctorId, DateTime at) async {
+    final credential = _workspace.credential;
+    await _api.request<Object?>(
+      '/phone-bookings',
+      method: 'POST',
+      data: {
+        'branchId': int.parse(branchId),
+        'doctorId': int.parse(doctorId),
+        'day': DoctorModel.dateToApi(at),
+        'time': at.toIso8601String().substring(11, 16),
+        'reason': closeReason,
+      },
+    );
+    await _refreshWorkspace(credential);
+  }
+
+  /// What the clinic gave for closing a time. The demo asks for none.
+  static const closeReason = 'clinic_closed';
 
   @override
   Future<void> openClosedSlot(
