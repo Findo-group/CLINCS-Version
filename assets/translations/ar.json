@@ -240,25 +240,7 @@
   "today_emergency_marked_arrived": "تم تسجيل وصول {name}",
   "today_emergency_marked_not_arrived": "تم تسجيل عدم وصول {name}",
   "today_list_title": "مواعيد اليوم",
-  "today_now": "الآن، {time}",
-  "today_now_label": "الوقت الحالي",
-  "today_next": "الجاي {time} · {name} · بعد {wait}",
-  "today_wait_hours": {
-    "one": "ساعة",
-    "two": "ساعتين",
-    "few": "{} ساعات",
-    "many": "{} ساعة",
-    "other": "{} ساعة"
-  },
-  "today_wait_minutes": {
-    "one": "دقيقة",
-    "two": "دقيقتين",
-    "few": "{} دقائق",
-    "many": "{} دقيقة",
-    "other": "{} دقيقة"
-  },
-  "today_wait_both": "{hours} و{minutes}",
-  "today_none_left": "ما بقى مواعيد اليوم.",
+  "today_subtitle": "{date}. كل شغل اليوم في صفحة وحدة.",
   "today_empty_title": "ما في مواعيد اليوم",
   "workspace_no_branches": "ما في فروع متاحة لهالحساب.",
   "today_empty_body": "أي حجز جديد من برنامج المرضى أو بالتلفون يطلع هني على طول.",

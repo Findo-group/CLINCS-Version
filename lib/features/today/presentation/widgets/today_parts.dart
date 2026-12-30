@@ -101,8 +101,8 @@ class TextLink extends StatelessWidget {
   );
 }
 
-/// The three counters and the cancelled/closed line (canvas Today, R64).
-/// Each opens its list; zero shows «٠» (R34).
+/// The five counters (the demo): three on the first row, two on the
+/// second. Each opens its list; zero shows «٠» (R34).
 class TodaySummary extends StatelessWidget {
   const TodaySummary({
     required this.booked,
@@ -133,65 +133,65 @@ class TodaySummary extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final format = AppFormat.of(context);
+    Widget row(List<Widget> cards) => IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.s8,
+        children: [
+          for (final card in cards) Expanded(child: card),
+          // The second row has two cards: the third column stays empty.
+          for (var i = cards.length; i < 3; i++) const Spacer(),
+        ],
+      ),
+    );
     return Semantics(
       container: true,
       label: 'today_summary_label'.tr(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.s2,
+        spacing: AppSpacing.s8,
         children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: context.scheme.surface,
-              borderRadius: BorderRadius.circular(AppRadius.card),
+          row([
+            _Counter(
+              value: format.number(booked),
+              label: 'today_count_booked'.tr(),
+              color: colors.navy,
+              onTap: onBooked,
             ),
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _Counter(
-                    value: format.number(booked),
-                    label: 'today_count_booked'.tr(),
-                    color: colors.navy,
-                    onTap: onBooked,
-                  ),
-                  _Counter(
-                    value: format.number(attendance),
-                    label: 'today_count_attendance'.tr(),
-                    color: attendance > 0 ? colors.warning : colors.navy,
-                    onTap: onAttendance,
-                  ),
-                  _Counter(
-                    value: format.number(emergencies),
-                    label: 'today_count_emergencies'.tr(),
-                    color: emergencies > 0 ? colors.danger : colors.navy,
-                    onTap: onEmergencies,
-                  ),
-                ],
-              ),
+            _Counter(
+              value: format.number(attendance),
+              label: 'today_count_attendance'.tr(),
+              color: colors.warning,
+              onTap: onAttendance,
             ),
-          ),
-          Wrap(
-            spacing: AppSpacing.s16,
-            children: [
-              _SmallCount(
-                label: 'today_cancelled'.tr(),
-                value: format.number(cancelled),
-                onTap: onCancelled,
-              ),
-              _SmallCount(
-                label: 'today_closed'.tr(),
-                value: format.number(closed),
-                onTap: onClosed,
-              ),
-            ],
-          ),
+            _Counter(
+              value: format.number(emergencies),
+              label: 'today_count_emergencies'.tr(),
+              color: colors.danger,
+              onTap: onEmergencies,
+            ),
+          ]),
+          row([
+            _Counter(
+              value: format.number(cancelled),
+              label: 'today_cancelled'.tr(),
+              color: colors.navy,
+              onTap: onCancelled,
+            ),
+            _Counter(
+              value: format.number(closed),
+              label: 'today_closed'.tr(),
+              color: colors.navy,
+              onTap: onClosed,
+            ),
+          ]),
         ],
       ),
     );
   }
 }
 
+/// One framed counter: the number over its label, text at the start.
 class _Counter extends StatelessWidget {
   const _Counter({
     required this.value,
@@ -206,71 +206,31 @@ class _Counter extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Expanded(
-    child: Semantics(
-      button: true,
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    child: Material(
+      color: context.scheme.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        side: BorderSide(color: context.colors.line),
+      ),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppRadius.card),
         child: Padding(
           padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.s6,
-            vertical: AppSpacing.s14,
+            horizontal: AppSpacing.s12,
+            vertical: AppSpacing.s10,
           ),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             spacing: AppSpacing.s2,
             children: [
-              Text(
-                value,
-                style: context.texts.headline.copyWith(
-                  color: color,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+              Text(value, style: context.texts.headline.copyWith(color: color)),
               Text(
                 label,
-                textAlign: TextAlign.center,
-                style: context.texts.caption,
-              ),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
-class _SmallCount extends StatelessWidget {
-  const _SmallCount({
-    required this.label,
-    required this.value,
-    required this.onTap,
-  });
-
-  final String label;
-  final String value;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppRadius.badge),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: AppSizes.minTapTarget),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s6),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            spacing: AppSpacing.s6,
-            children: [
-              Text(label, style: context.texts.caption),
-              Text(
-                value,
                 style: context.texts.caption.copyWith(
-                  color: context.colors.navy,
-                  fontWeight: FontWeight.w600,
+                  color: context.colors.muted,
                 ),
               ),
             ],
@@ -283,6 +243,10 @@ class _SmallCount extends StatelessWidget {
 
 /// The first two new emergency requests, newest first (R64), each with
 /// "Arrived" / "Did not arrive" (R71).
+///
+/// Waits for the backend (docs/api/BACKEND_REQUIREMENTS.md, item 5): the
+/// demo shows «#number», the phone and the time with a «جديد» badge. Kept
+/// as it is until the reply; then only this card changes.
 class NewEmergencies extends StatelessWidget {
   const NewEmergencies({
     required this.requests,
@@ -403,50 +367,6 @@ class NewEmergencies extends StatelessWidget {
       onUndo: failure == null
           ? () => cubit.setEmergency(request.id, EmergencyStatus.newRequest)
           : null,
-    );
-  }
-}
-
-/// «الآن، ٥:١٥ مساءً» between the past and the coming appointments.
-class NowDivider extends StatelessWidget {
-  const NowDivider({required this.now, super.key});
-
-  final DateTime now;
-
-  @override
-  Widget build(BuildContext context) {
-    final primary = context.scheme.primary;
-    return Semantics(
-      label: 'today_now_label'.tr(),
-      child: ColoredBox(
-        color: context.colors.page,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.s16,
-            vertical: AppSpacing.s6,
-          ),
-          child: Row(
-            spacing: AppSpacing.s8,
-            children: [
-              Text(
-                'today_now'.tr(
-                  namedArgs: {'time': AppFormat.of(context).time(now)},
-                ),
-                style: context.texts.label.copyWith(
-                  color: primary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              Expanded(
-                child: Divider(
-                  height: 1,
-                  color: primary.withValues(alpha: 0.35),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

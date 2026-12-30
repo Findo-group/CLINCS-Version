@@ -231,19 +231,7 @@
   "today_emergency_marked_arrived": "Marked {name} as arrived",
   "today_emergency_marked_not_arrived": "Marked {name} as not arrived",
   "today_list_title": "Today's appointments",
-  "today_now": "Now, {time}",
-  "today_now_label": "Current time",
-  "today_next": "Next {time} · {name} · in {wait}",
-  "today_wait_hours": {
-    "one": "1 hour",
-    "other": "{} hours"
-  },
-  "today_wait_minutes": {
-    "one": "1 minute",
-    "other": "{} minutes"
-  },
-  "today_wait_both": "{hours} {minutes}",
-  "today_none_left": "No more appointments today.",
+  "today_subtitle": "{date}. All of today’s work on one page.",
   "today_empty_title": "No appointments today",
   "workspace_no_branches": "No branches are available for this account.",
   "today_empty_body": "New bookings from the patient app or by phone show here straight away.",

@@ -3,20 +3,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:urclinic_clinic_app/core/design_system/app_spacing.dart';
 import 'package:urclinic_clinic_app/core/design_system/icons/app_icons.dart';
-import 'package:urclinic_clinic_app/core/design_system/widgets/day_progress.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/empty_state.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/grouped_card.dart';
+import 'package:urclinic_clinic_app/core/design_system/widgets/page_title.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/skeleton.dart';
 import 'package:urclinic_clinic_app/core/l10n/failure_l10n.dart';
 import 'package:urclinic_clinic_app/core/state/load_status.dart';
 import 'package:urclinic_clinic_app/core/text/app_format.dart';
 import 'package:urclinic_clinic_app/features/today/presentation/cubit/today_cubit.dart';
 import 'package:urclinic_clinic_app/features/today/presentation/cubit/today_state.dart';
-import 'package:urclinic_clinic_app/features/today/presentation/widgets/appointment_text.dart';
 import 'package:urclinic_clinic_app/features/today/presentation/widgets/today_parts.dart';
 
-/// Today (R64, canvas Today, TodayEmpty, TodayLoading): the day's
-/// progress, the counters, new emergencies and today's appointments, all
+/// Today (R64, the demo's Today, TodayEmpty, TodayLoading): the title, the
+/// counters, new emergencies and today's appointments, all
 /// for the selected branch.
 class TodayPage extends StatelessWidget {
   const TodayPage({
@@ -76,6 +75,17 @@ class TodayPage extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const SizedBox(height: AppSpacing.s16),
+                PageTitle(
+                  title: 'shell_tab_today'.tr(),
+                  subtitle: 'today_subtitle'.tr(
+                    namedArgs: {
+                      'date': AppFormat.of(
+                        context,
+                      ).date(now(), withWeekday: true),
+                    },
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.s16),
                 ...children,
               ],
             ),
@@ -96,26 +106,11 @@ class TodayPage extends StatelessWidget {
     if (closedMessage != null) return [empty];
 
     final due = state.needingAttendance(now);
-    final started = state.started(now);
     final listed = state.listed;
     final newRequests = state.newEmergencies;
-    final hasProgress = started.isNotEmpty || state.emergencies.isNotEmpty;
-    final format = AppFormat.of(context);
     const gap = SizedBox(height: AppSpacing.sectionGap);
 
     return [
-      if (hasProgress) ...[
-        DayProgress(
-          attendanceDone: started.length - due.length,
-          attendanceTotal: started.length,
-          emergencyDone: state.emergencies.length - newRequests.length,
-          emergencyTotal: state.emergencies.length,
-          nextLine: nextAppointmentLine(state.next(now), now, format),
-          // The first task left: attendance, then emergencies.
-          onContinue: due.isNotEmpty ? onOpenAttendance : onOpenEmergency,
-        ),
-        const SizedBox(height: AppSpacing.s16),
-      ],
       TodaySummary(
         booked: state.bookedCount,
         attendance: due.length,
@@ -137,22 +132,14 @@ class TodayPage extends StatelessWidget {
         ),
       ],
       gap,
-      SectionHeading(
-        title: 'today_list_title'.tr(),
-        linkLabel: listed.isEmpty ? null : 'shell_tab_schedule'.tr(),
-        onLink: onOpenSchedule,
-      ),
+      SectionHeading(title: 'today_list_title'.tr()),
       const SizedBox(height: AppSpacing.s6),
       if (listed.isEmpty)
         empty
       else
         GroupedCard(
           children: [
-            for (final (index, a) in listed.indexed) ...[
-              // The line sits before the first appointment still to come.
-              if (!a.hasStarted(now) &&
-                  (index == 0 || listed[index - 1].hasStarted(now)))
-                NowDivider(now: now),
+            for (final a in listed) ...[
               TodayAppointmentRow(
                 key: ValueKey(a.id),
                 appointment: a,
@@ -174,6 +161,7 @@ class _Loading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
+    container: true,
     label: 'today_loading'.tr(),
     child: const ExcludeSemantics(
       child: Column(

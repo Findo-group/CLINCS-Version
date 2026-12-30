@@ -51,26 +51,3 @@ String appointmentLabel(Appointment a, DateTime now, AppFormat format) =>
         'status': appointmentStatus(a, now).$1,
       },
     );
-
-/// DayProgress's last line: the next appointment and how long until it,
-/// or that none is left (canvas Today).
-String nextAppointmentLine(Appointment? next, DateTime now, AppFormat format) {
-  if (next == null) return 'today_none_left'.tr();
-  final minutes = next.at.difference(now).inMinutes.clamp(1, 24 * 60);
-  final hours = minutes ~/ 60;
-  final rest = minutes % 60;
-  String h() => 'today_wait_hours'.plural(hours, args: [format.number(hours)]);
-  String m() => 'today_wait_minutes'.plural(rest, args: [format.number(rest)]);
-  final wait = hours == 0
-      ? m()
-      : rest == 0
-      ? h()
-      : 'today_wait_both'.tr(namedArgs: {'hours': h(), 'minutes': m()});
-  return 'today_next'.tr(
-    namedArgs: {
-      'time': format.time(next.at),
-      'name': next.patientName,
-      'wait': wait,
-    },
-  );
-}

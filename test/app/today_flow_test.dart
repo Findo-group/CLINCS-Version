@@ -47,7 +47,7 @@ void main() {
   Finder inToast(String text) =>
       find.descendant(of: find.byType(SnackBar), matching: find.text(text));
 
-  testWidgets('the day: counters, emergencies, the list and "now"', (
+  testWidgets('the day: title, counters, emergencies and the list', (
     tester,
   ) async {
     await start(tester);
@@ -56,7 +56,10 @@ void main() {
     expect(find.text('ملغية اليوم'), findsOneWidget);
     expect(find.text('خالد العنزي'), findsOneWidget);
     expect(find.text('رقم ٣١٢، ٢:١٦ مساءً'), findsOneWidget);
-    expect(find.text('الآن، ٢:٢٠ مساءً'), findsOneWidget);
+    // The demo has no "now" line, progress ring or "next" line.
+    expect(find.textContaining('الآن، '), findsNothing);
+    expect(find.textContaining('كل شغل اليوم في صفحة وحدة'), findsOneWidget);
+    expect(find.text('مسكّرة اليوم'), findsOneWidget);
     // Cancelled appointments leave the list (R64).
     expect(find.text('بدر الفضلي'), findsNothing);
     expect(find.text('حجز بالتلفون'), findsOneWidget);
