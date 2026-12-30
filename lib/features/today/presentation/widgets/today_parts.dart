@@ -6,7 +6,7 @@ import 'package:urclinic_clinic_app/core/design_system/app_theme_context.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/app_button.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/app_toast.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/appointment_row.dart';
-import 'package:urclinic_clinic_app/core/design_system/widgets/grouped_card.dart';
+import 'package:urclinic_clinic_app/core/design_system/widgets/status_badge.dart';
 import 'package:urclinic_clinic_app/core/l10n/failure_l10n.dart';
 import 'package:urclinic_clinic_app/core/text/app_format.dart';
 import 'package:urclinic_clinic_app/features/appointments/domain/entities/appointment.dart';
@@ -241,12 +241,9 @@ class _Counter extends StatelessWidget {
   );
 }
 
-/// The first two new emergency requests, newest first (R64), each with
-/// "Arrived" / "Did not arrive" (R71).
-///
-/// Waits for the backend (docs/api/BACKEND_REQUIREMENTS.md, item 5): the
-/// demo shows «#number», the phone and the time with a «جديد» badge. Kept
-/// as it is until the reply; then only this card changes.
+/// The first two new emergency requests, newest first (R64), in the demo's
+/// red-framed card: «#number», the patient, the phone and the time, a
+/// «جديد» badge, and "Arrived" / "Did not arrive" under each (R71).
 class NewEmergencies extends StatelessWidget {
   const NewEmergencies({
     required this.requests,
@@ -262,88 +259,54 @@ class NewEmergencies extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final format = AppFormat.of(context);
+    final texts = context.texts;
     final saving = context.select(
       (TodayCubit cubit) => cubit.state.savingEmergency,
     );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: AppSpacing.s6,
-      children: [
-        SectionHeading(
-          title: 'today_count_emergencies'.tr(),
-          color: colors.danger,
-          dot: true,
-          linkLabel: 'today_emergencies_all'.tr(),
-          onLink: onOpenAll,
-        ),
-        GroupedCard(
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: context.scheme.surface,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        border: Border.all(color: colors.danger.withValues(alpha: 0.25)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.s14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.s10,
           children: [
-            for (final r in requests.take(2))
-              Padding(
-                padding: const EdgeInsets.all(AppSpacing.s14),
-                child: Row(
-                  spacing: AppSpacing.s8,
-                  children: [
-                    Expanded(
-                      child: MergeSemantics(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          spacing: AppSpacing.s2,
-                          children: [
-                            Text(
-                              // A dependant's request carries «(تابع)».
-                              r.holderName == null
-                                  ? r.patientName
-                                  : '${r.patientName} '
-                                        '${'today_emergency_dependant'.tr()}',
-                              style: context.texts.bodyLarge.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            Text(
-                              'today_emergency_meta'.tr(
-                                namedArgs: {
-                                  'number': format.number(r.number),
-                                  'time': format.time(r.at),
-                                },
-                              ),
-                              style: context.texts.caption,
-                            ),
-                          ],
-                        ),
-                      ),
+            Row(
+              spacing: AppSpacing.s8,
+              children: [
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      'today_count_emergencies'.tr(),
+                      style: texts.title.copyWith(color: colors.danger),
                     ),
-                    AppButton(
-                      label: 'today_emergency_arrived'.tr(),
-                      variant: AppButtonVariant.success,
-                      size: AppButtonSize.small,
-                      expand: false,
-                      disabledReason: saving.contains(r.id)
-                          ? 'common_loading'.tr()
-                          : null,
-                      showDisabledReason: false,
-                      onPressed: () =>
-                          _mark(context, r, EmergencyStatus.arrived),
-                    ),
-                    AppButton(
-                      label: 'today_emergency_not_arrived'.tr(),
-                      variant: AppButtonVariant.neutral,
-                      size: AppButtonSize.small,
-                      expand: false,
-                      disabledReason: saving.contains(r.id)
-                          ? 'common_loading'.tr()
-                          : null,
-                      showDisabledReason: false,
-                      onPressed: () =>
-                          _mark(context, r, EmergencyStatus.notArrived),
-                    ),
-                  ],
+                  ),
                 ),
+                AppButton(
+                  label: 'today_emergencies_all'.tr(),
+                  variant: AppButtonVariant.outlined,
+                  size: AppButtonSize.small,
+                  expand: false,
+                  onPressed: onOpenAll,
+                ),
+              ],
+            ),
+            for (final (index, r) in requests.take(2).indexed) ...[
+              if (index > 0) Divider(height: 1, color: colors.line),
+              _EmergencyRow(
+                request: r,
+                saving: saving.contains(r.id),
+                onMark: (status) => _mark(context, r, status),
               ),
+            ],
           ],
         ),
-      ],
+      ),
     );
   }
 
@@ -412,6 +375,107 @@ class TodayAppointmentRow extends StatelessWidget {
         stretch: stretchActions,
       ),
       onTap: () => openAppointment(context, a, now),
+    );
+  }
+}
+
+/// One request in the card: number, patient, contact, badge, then the two
+/// marks.
+class _EmergencyRow extends StatelessWidget {
+  const _EmergencyRow({
+    required this.request,
+    required this.saving,
+    required this.onMark,
+  });
+
+  final EmergencyRequest request;
+  final bool saving;
+  final ValueChanged<EmergencyStatus> onMark;
+
+  /// The demo's number column.
+  static const _numberWidth = 64.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final texts = context.texts;
+    final format = AppFormat.of(context);
+    final phone = request.phone;
+    final time = format.time(request.at);
+    final contact = phone == null
+        ? time
+        : 'today_emergency_contact'.tr(
+            namedArgs: {'phone': format.phone(phone), 'time': time},
+          );
+    final busy = saving ? 'common_loading'.tr() : null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.s8,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: AppSpacing.s12,
+          children: [
+            SizedBox(
+              width: _numberWidth,
+              child: Text(
+                '#${format.number(request.number)}',
+                style: texts.body.copyWith(
+                  color: colors.navy,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            Expanded(
+              child: MergeSemantics(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: AppSpacing.s2,
+                  children: [
+                    Text(
+                      request.patientName,
+                      style: texts.bodyLarge.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      contact,
+                      style: texts.caption.copyWith(color: colors.muted),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            StatusBadge(
+              label: 'emerg_status_new'.tr(),
+              tone: StatusTone.danger,
+            ),
+          ],
+        ),
+        Row(
+          spacing: AppSpacing.s8,
+          children: [
+            AppButton(
+              label: 'today_emergency_arrived'.tr(),
+              variant: AppButtonVariant.success,
+              size: AppButtonSize.small,
+              expand: false,
+              disabledReason: busy,
+              showDisabledReason: false,
+              onPressed: () => onMark(EmergencyStatus.arrived),
+            ),
+            AppButton(
+              label: 'today_emergency_not_arrived'.tr(),
+              variant: AppButtonVariant.neutral,
+              size: AppButtonSize.small,
+              expand: false,
+              disabledReason: busy,
+              showDisabledReason: false,
+              onPressed: () => onMark(EmergencyStatus.notArrived),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

@@ -55,7 +55,9 @@ void main() {
     expect(find.text('٨'), findsOneWidget);
     expect(find.text('ملغية اليوم'), findsOneWidget);
     expect(find.text('خالد العنزي'), findsOneWidget);
-    expect(find.text('رقم ٣١٢، ٢:١٦ مساءً'), findsOneWidget);
+    expect(find.text('#٣١٢'), findsOneWidget);
+    expect(find.textContaining('٢:١٦ مساءً'), findsOneWidget);
+    expect(find.text('جديد'), findsWidgets);
     // The demo has no "now" line, progress ring or "next" line.
     expect(find.textContaining('الآن، '), findsNothing);
     expect(find.textContaining('كل شغل اليوم في صفحة وحدة'), findsOneWidget);

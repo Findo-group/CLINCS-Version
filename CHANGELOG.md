@@ -8,7 +8,8 @@ follow SemVer 0.x until the first store release.
 ### Changed
 - Today follows the demo: a title with a sub line, five framed counters
   (three, then two), and no progress ring, «now» line or «next» line. The
-  new-emergency card is unchanged until the backend answers (D-095).
+  new-emergency card is the demo's red-framed card («#N», name, phone and
+  time, «جديد»); its data shape awaits the backend (D-095).
 - The publish bar shows on all four tabs, and the header puts the branch in a
   framed box with the date under it, as in the approved demo.
 - The app font is IBM Plex Sans Arabic, as in the approved demo; Cairo is
