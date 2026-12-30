@@ -109,16 +109,17 @@ void main() {
       );
     });
 
-    test('Q-55: every picture url is a full https address', () {
+    // Answered 2026-12-30: the server sends «/storage/…», on its own host.
+    test('Q-55: every picture url is https or a /storage/ path', () {
       final other = {
         for (final MapEntry(:key, :value) in pictures.entries)
-          if (Uri.tryParse(value)?.scheme != 'https') key: value,
+          if (!value.startsWith('https://') && !value.startsWith('/storage/'))
+            key: value,
       };
       expect(
         other,
         isEmpty,
-        reason:
-            'The app shows only full addresses, so these appear as an icon.',
+        reason: 'A new kind of address: check how the app reads it.',
       );
     });
 
