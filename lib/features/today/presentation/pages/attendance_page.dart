@@ -19,12 +19,14 @@ import 'package:urclinic_clinic_app/core/text/app_format.dart';
 import 'package:urclinic_clinic_app/features/appointments/domain/entities/appointment.dart';
 import 'package:urclinic_clinic_app/features/today/presentation/cubit/today_cubit.dart';
 import 'package:urclinic_clinic_app/features/today/presentation/cubit/today_state.dart';
+import 'package:urclinic_clinic_app/features/today/presentation/widgets/attendance_tiles.dart';
 import 'package:urclinic_clinic_app/features/today/presentation/widgets/today_parts.dart';
 
-enum AttendanceTab { pending, all }
+enum AttendanceTab { pending, all, done }
 
-/// «الحضور» (canvas Attendance): what still needs marking, or every
-/// appointment today. Opened from the counter and from "Continue".
+/// «الحضور» (the demo's Attendance): four counts, then what still needs
+/// marking, every appointment today, or what was marked. Opened from the
+/// counter and from "Continue".
 class AttendancePage extends StatefulWidget {
   const AttendancePage({required this.now, this.top, super.key});
 
@@ -96,7 +98,11 @@ class _AttendancePageState extends State<AttendancePage> {
       for (final a in state.started(now))
         if (a.needsAttendance(now) || marked.contains(a.id)) a,
     ];
-    final shown = _tab == AttendanceTab.pending ? pending : state.listed;
+    final shown = switch (_tab) {
+      AttendanceTab.pending => pending,
+      AttendanceTab.all => state.listed,
+      AttendanceTab.done => state.attendanceMarked,
+    };
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.s16),
       children: [
@@ -105,11 +111,14 @@ class _AttendancePageState extends State<AttendancePage> {
           options: [
             (AttendanceTab.pending, 'attendance_tab_pending'.tr()),
             (AttendanceTab.all, 'attendance_tab_all'.tr()),
+            (AttendanceTab.done, 'attendance_tab_done'.tr()),
           ],
           counts: {AttendanceTab.pending: state.needingAttendance(now).length},
           selected: _tab,
           onChanged: (tab) => setState(() => _tab = tab),
         ),
+        const SizedBox(height: AppSpacing.s14),
+        AttendanceTiles(counts: state.attendanceCounts(now)),
         const SizedBox(height: AppSpacing.s14),
         if (shown.isEmpty)
           _tab == AttendanceTab.pending

@@ -4,6 +4,15 @@ import 'package:urclinic_clinic_app/core/state/load_status.dart';
 import 'package:urclinic_clinic_app/features/appointments/domain/entities/appointment.dart';
 import 'package:urclinic_clinic_app/features/emergency/domain/entities/emergency_request.dart';
 
+/// What Attendance counts: still to mark, attended, not attended, and the
+/// ones that have not started.
+typedef AttendanceCounts = ({
+  int pending,
+  int attended,
+  int notAttended,
+  int later,
+});
+
 final class TodayState extends Equatable {
   const TodayState({
     this.status = LoadStatus.loading,
@@ -65,6 +74,40 @@ final class TodayState extends Equatable {
     for (final a in listed)
       if (!a.isPhone && a.hasStarted(now)) a,
   ];
+
+  /// Marked «تم الحضور» or «لم يتم الحضور» (Attendance's «تمت»). A phone
+  /// booking has no attendance.
+  List<Appointment> get attendanceMarked => [
+    for (final a in listed)
+      if (!a.isPhone && a.isMarked) a,
+  ];
+
+  /// The four counts on Attendance, over the appointments that can be
+  /// marked.
+  AttendanceCounts attendanceCounts(DateTime now) {
+    var attended = 0;
+    var notAttended = 0;
+    var later = 0;
+    for (final a in listed) {
+      if (a.isPhone) continue;
+      switch (a.status) {
+        case AppointmentStatus.attended:
+          attended++;
+        case AppointmentStatus.notAttended:
+          notAttended++;
+        case AppointmentStatus.confirmed when !a.hasStarted(now):
+          later++;
+        case _:
+          break;
+      }
+    }
+    return (
+      pending: needingAttendance(now).length,
+      attended: attended,
+      notAttended: notAttended,
+      later: later,
+    );
+  }
 
   /// «طوارئ جديدة» and the Emergency tab count.
   List<EmergencyRequest> get newEmergencies => [

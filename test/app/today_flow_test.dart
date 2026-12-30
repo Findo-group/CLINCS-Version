@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:urclinic_clinic_app/app/app.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/app_button.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/app_tab_bar.dart';
 import 'package:urclinic_clinic_app/core/di/service_locator.dart';
 import 'package:urclinic_clinic_app/core/l10n/app_locales.dart';
+import 'package:urclinic_clinic_app/core/time/clock.dart';
+import 'package:urclinic_clinic_app/features/today/presentation/cubit/today_cubit.dart';
 import 'package:urclinic_clinic_app/features/today/presentation/pages/attendance_page.dart';
+import 'package:urclinic_clinic_app/features/today/presentation/widgets/attendance_tiles.dart';
+import 'package:urclinic_clinic_app/features/today/presentation/widgets/today_parts.dart';
 
 import '../helpers/auth_fakes.dart';
 import '../helpers/pump_app.dart';
@@ -171,6 +176,52 @@ void main() {
 
     await tap(tester, find.text('كل مواعيد اليوم'));
     expect(find.textContaining('تحديد الحضور يتفعل الساعة'), findsWidgets);
+  });
+
+  testWidgets('Attendance counts in four tiles and lists what was marked', (
+    tester,
+  ) async {
+    await start(tester);
+    await tap(tester, find.text('تحتاج حضور').first);
+    expect(find.byType(AttendancePage), findsOneWidget);
+
+    // The demo's four counts, and the third tab.
+    expect(find.byType(AttendanceTiles), findsOneWidget);
+    for (final label in [
+      'تحتاج تحديد الحضور',
+      'تم الحضور',
+      'لم يتم الحضور',
+      'لاحقاً اليوم',
+    ]) {
+      expect(
+        find.descendant(
+          of: find.byType(AttendanceTiles),
+          matching: find.text(label),
+        ),
+        findsOneWidget,
+        reason: label,
+      );
+    }
+    expect(find.text('تمت'), findsOneWidget);
+
+    TodayCubit cubit() =>
+        tester.element(find.byType(AttendancePage)).read<TodayCubit>();
+    final now = sl<Clock>().now();
+    final before = cubit().state.attendanceCounts(now);
+
+    await tap(tester, find.widgetWithText(AppButton, 'تم الحضور').first);
+    final after = cubit().state.attendanceCounts(now);
+    expect(after.pending, before.pending - 1);
+    expect(after.attended, before.attended + 1);
+
+    // «تمت» lists it, still with «تراجع» (marked on this visit).
+    await tap(tester, find.text('تمت'));
+    expect(
+      find.byType(TodayAppointmentRow),
+      findsNWidgets(after.attended + after.notAttended),
+    );
+    // The toast has its own «تراجع»; the row's is a button.
+    expect(find.widgetWithText(AppButton, 'تراجع'), findsOneWidget);
   });
 
   testWidgets('a branch not yet published says why it is empty', (

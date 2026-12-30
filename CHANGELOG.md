@@ -6,6 +6,8 @@ follow SemVer 0.x until the first store release.
 ## [Unreleased]
 
 ### Changed
+- Attendance has the demo's third tab (done) and four counts in two rows of two:
+  to mark, attended, not attended and later today. The counts live in `TodayState`.
 - The eight inner pages of «المزيد» have the demo's «الفرع» bar: the choice changes
   only the open page, not the header, Today or Schedule (ADR 0022).
 - The sheets that open from a time follow the demo: «موعد #N» with the facts

@@ -106,6 +106,11 @@ final class Appointment extends Equatable {
   bool get isPhone => source == AppointmentSource.phone;
   bool get isDependant => holderName != null;
 
+  /// Attendance was marked: attended or not attended.
+  bool get isMarked =>
+      status == AppointmentStatus.attended ||
+      status == AppointmentStatus.notAttended;
+
   /// Its time has come (R16: attendance opens at the start time).
   bool hasStarted(DateTime now) => !at.isAfter(now);
 
