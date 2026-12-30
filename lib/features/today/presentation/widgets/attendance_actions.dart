@@ -17,6 +17,7 @@ class AttendanceActions extends StatelessWidget {
     required this.due,
     required this.marked,
     this.stretch = false,
+    this.inline = false,
     super.key,
   });
 
@@ -31,12 +32,16 @@ class AttendanceActions extends StatelessWidget {
   /// Two equal buttons (Attendance page); otherwise they hug their labels.
   final bool stretch;
 
+  /// «تراجع» sits in a line with its neighbours instead of on its own.
+  final bool inline;
+
   /// Null when the row has nothing to do.
   static AttendanceActions? maybe({
     required Appointment appointment,
     required DateTime now,
     required Set<String> markedIds,
     bool stretch = false,
+    bool inline = false,
   }) {
     final due = appointment.needsAttendance(now);
     final marked = markedIds.contains(appointment.id);
@@ -46,6 +51,7 @@ class AttendanceActions extends StatelessWidget {
       due: due,
       marked: marked,
       stretch: stretch,
+      inline: inline,
     );
   }
 
@@ -57,19 +63,18 @@ class AttendanceActions extends StatelessWidget {
     );
     final disabledReason = saving ? 'common_loading'.tr() : null;
     if (!due) {
-      return Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: AppButton(
-          label: 'common_undo'.tr(),
-          variant: AppButtonVariant.tertiary,
-          size: AppButtonSize.small,
-          expand: false,
-          disabledReason: disabledReason,
-          showDisabledReason: false,
-
-          onPressed: () => _undo(context.read<TodayCubit>(), context),
-        ),
+      final undo = AppButton(
+        label: 'common_undo'.tr(),
+        variant: inline ? AppButtonVariant.outlined : AppButtonVariant.tertiary,
+        size: AppButtonSize.small,
+        expand: false,
+        disabledReason: disabledReason,
+        showDisabledReason: false,
+        onPressed: () => _undo(context.read<TodayCubit>(), context),
       );
+      return inline
+          ? undo
+          : Align(alignment: AlignmentDirectional.centerStart, child: undo);
     }
     final attended = AppButton(
       label: 'appt_mark_attended'.tr(),

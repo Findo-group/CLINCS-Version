@@ -9,8 +9,8 @@ import 'package:urclinic_clinic_app/core/l10n/app_locales.dart';
 import 'package:urclinic_clinic_app/core/time/clock.dart';
 import 'package:urclinic_clinic_app/features/today/presentation/cubit/today_cubit.dart';
 import 'package:urclinic_clinic_app/features/today/presentation/pages/attendance_page.dart';
+import 'package:urclinic_clinic_app/features/today/presentation/widgets/attendance_row.dart';
 import 'package:urclinic_clinic_app/features/today/presentation/widgets/attendance_tiles.dart';
-import 'package:urclinic_clinic_app/features/today/presentation/widgets/today_parts.dart';
 
 import '../helpers/auth_fakes.dart';
 import '../helpers/pump_app.dart';
@@ -117,7 +117,7 @@ void main() {
     tester,
   ) async {
     await start(tester);
-    await tap(tester, find.text('نورة العجمي'));
+    await tap(tester, find.textContaining('نورة العجمي'));
     expect(find.text('موعد #١٠٣١'), findsOneWidget);
     expect(find.text('تابع لـ'), findsOneWidget);
     expect(find.text('سالم العجمي (ابنة)'), findsOneWidget);
@@ -165,17 +165,23 @@ void main() {
     await start(tester);
     await tap(tester, find.text('تحتاج حضور').first);
     expect(find.byType(AttendancePage), findsOneWidget);
-    expect(find.text('نورة العجمي'), findsOneWidget);
+    expect(find.textContaining('نورة العجمي'), findsOneWidget);
     expect(find.text('محمد الكندري'), findsOneWidget);
 
     await tap(tester, find.widgetWithText(AppButton, 'تم الحضور').first);
-    expect(find.text('نورة العجمي'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(AttendanceRow),
+        matching: find.textContaining('نورة العجمي'),
+      ),
+      findsOneWidget,
+    );
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
     expect(find.text('تراجع'), findsOneWidget);
 
     await tap(tester, find.text('كل مواعيد اليوم'));
-    expect(find.textContaining('تحديد الحضور يتفعل الساعة'), findsWidgets);
+    expect(find.text('الأزرار تطلع بعد وقت الموعد'), findsWidgets);
   });
 
   testWidgets('Attendance counts in four tiles and lists what was marked', (
@@ -217,7 +223,7 @@ void main() {
     // «تمت» lists it, still with «تراجع» (marked on this visit).
     await tap(tester, find.text('تمت'));
     expect(
-      find.byType(TodayAppointmentRow),
+      find.byType(AttendanceRow),
       findsNWidgets(after.attended + after.notAttended),
     );
     // The toast has its own «تراجع»; the row's is a button.

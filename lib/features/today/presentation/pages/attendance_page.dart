@@ -16,11 +16,10 @@ import 'package:urclinic_clinic_app/core/design_system/widgets/skeleton.dart';
 import 'package:urclinic_clinic_app/core/l10n/failure_l10n.dart';
 import 'package:urclinic_clinic_app/core/state/load_status.dart';
 import 'package:urclinic_clinic_app/core/text/app_format.dart';
-import 'package:urclinic_clinic_app/features/appointments/domain/entities/appointment.dart';
 import 'package:urclinic_clinic_app/features/today/presentation/cubit/today_cubit.dart';
 import 'package:urclinic_clinic_app/features/today/presentation/cubit/today_state.dart';
+import 'package:urclinic_clinic_app/features/today/presentation/widgets/attendance_row.dart';
 import 'package:urclinic_clinic_app/features/today/presentation/widgets/attendance_tiles.dart';
-import 'package:urclinic_clinic_app/features/today/presentation/widgets/today_parts.dart';
 
 enum AttendanceTab { pending, all, done }
 
@@ -132,13 +131,11 @@ class _AttendancePageState extends State<AttendancePage> {
           GroupedCard(
             children: [
               for (final a in shown)
-                TodayAppointmentRow(
+                AttendanceRow(
                   key: ValueKey(a.id),
                   appointment: a,
                   now: now,
                   markedIds: marked,
-                  stretchActions: true,
-                  note: _opensAt(a, now, format),
                 ),
             ],
           ),
@@ -150,10 +147,4 @@ class _AttendancePageState extends State<AttendancePage> {
       ],
     );
   }
-
-  /// «تحديد الحضور يتفعل الساعة ٧:٠٠ مساءً» on a coming appointment.
-  static String? _opensAt(Appointment a, DateTime now, AppFormat format) =>
-      a.isPhone || a.hasStarted(now)
-      ? null
-      : 'attendance_opens_at'.tr(namedArgs: {'time': format.time(a.at)});
 }

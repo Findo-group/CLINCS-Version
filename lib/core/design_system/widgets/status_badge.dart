@@ -41,10 +41,18 @@ extension StatusToneColors on StatusTone {
 /// A short status label: radius 8, soft fill, text in the status colour.
 /// A change of label or tone grows in from 0.9 in 150 ms (plan §9).
 class StatusBadge extends StatelessWidget {
-  const StatusBadge({required this.label, required this.tone, super.key});
+  const StatusBadge({
+    required this.label,
+    required this.tone,
+    this.dot = false,
+    super.key,
+  });
 
   final String label;
   final StatusTone tone;
+
+  /// A round pill with a dot before the label (the demo's status).
+  final bool dot;
 
   @override
   Widget build(BuildContext context) {
@@ -67,13 +75,26 @@ class StatusBadge extends StatelessWidget {
         ),
         decoration: BoxDecoration(
           color: fill,
-          borderRadius: BorderRadius.circular(AppRadius.badge),
+          borderRadius: BorderRadius.circular(dot ? 999 : AppRadius.badge),
         ),
-        child: Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: context.texts.label.copyWith(color: ink),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: AppSpacing.s6,
+          children: [
+            if (dot)
+              DecoratedBox(
+                decoration: BoxDecoration(color: ink, shape: BoxShape.circle),
+                child: const SizedBox.square(dimension: 8),
+              ),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.texts.label.copyWith(color: ink),
+              ),
+            ),
+          ],
         ),
       ),
     );

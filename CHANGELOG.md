@@ -6,6 +6,8 @@ follow SemVer 0.x until the first store release.
 ## [Unreleased]
 
 ### Changed
+- The Attendance row follows the demo: the time on its own line, the patient, the
+  doctor and speciality, then a round status with a dot and a bordered «تراجع».
 - Attendance has the demo's third tab (done) and four counts in two rows of two:
   to mark, attended, not attended and later today. The counts live in `TodayState`.
 - The eight inner pages of «المزيد» have the demo's «الفرع» bar: the choice changes
