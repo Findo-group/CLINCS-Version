@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 /// Where an offer is in its life (R31): what patients can book with.
-enum OfferStatus { active, later, paused, expired }
+enum OfferStatus { active, later, paused, stopped, expired }
 
 /// A discount on app bookings at one branch (R31, R32): one speciality
 /// and some of its services, or «أخرى» with the clinic's own text.
@@ -17,6 +17,7 @@ final class Offer extends Equatable {
     this.text,
     this.paused = false,
     this.booked = 0,
+    this.adminReason,
   });
 
   final String id;
@@ -38,11 +39,16 @@ final class Offer extends Equatable {
   /// (docs/api/offers.md).
   final int booked;
 
+  /// Why the admin stopped it; null when they did not.
+  // ASSUMPTION(api): Q-58, `adminReason` is sent only for a stopped offer.
+  final String? adminReason;
+
   bool get isOther => text != null;
 
   /// [today] is a calendar day: an offer ends after its last day.
   OfferStatus statusOn(DateTime today) {
     if (to.isBefore(today)) return OfferStatus.expired;
+    if (adminReason != null) return OfferStatus.stopped;
     if (paused) return OfferStatus.paused;
     if (from.isAfter(today)) return OfferStatus.later;
     return OfferStatus.active;
@@ -58,6 +64,7 @@ final class Offer extends Equatable {
     to: to,
     paused: paused ?? this.paused,
     booked: booked ?? this.booked,
+    adminReason: adminReason,
   );
 
   @override
@@ -71,5 +78,6 @@ final class Offer extends Equatable {
     to,
     paused,
     booked,
+    adminReason,
   ];
 }

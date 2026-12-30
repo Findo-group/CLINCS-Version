@@ -19,6 +19,7 @@ abstract final class OfferModel {
       final text = fields['text'];
       final paused = fields['paused'];
       final booked = fields['booked'];
+      final reason = fields['adminReason'];
       return Offer(
         id: id.toString(),
         percent: discount,
@@ -33,6 +34,7 @@ abstract final class OfferModel {
             : null,
         paused: paused is String && paused.isNotEmpty,
         booked: booked is int ? booked : 0,
+        adminReason: reason is String && reason.isNotEmpty ? reason : null,
       );
     }
     return null;

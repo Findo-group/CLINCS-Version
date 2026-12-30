@@ -32,9 +32,47 @@ abstract final class BranchModel {
         {'status': 'rejected'} => BranchReviewStatus.rejected,
         _ => throw const FormatException('Invalid branch review status'),
       };
+      final requests = row['requests'];
+      final freeze = _record(requests, 'freeze');
+      final approved = state == 'deletion_approved';
+      final restore = _record(requests, 'restore');
+      // Which request the branch's state can have open or refused.
+      final (request, sentOn) = approved
+          ? (BranchRequest.deleteApproved, null)
+          : switch (state) {
+              'deleted' => _sent(
+                restore,
+                BranchRequest.restorePending,
+                BranchRequest.restoreRejected,
+              ),
+              _ => _firstSent([
+                _sent(
+                  _record(requests, 'delete'),
+                  BranchRequest.deletePending,
+                  BranchRequest.deleteRejected,
+                ),
+                if (state == 'frozen')
+                  _sent(
+                    _record(requests, 'unfreeze'),
+                    BranchRequest.unfreezePending,
+                    BranchRequest.unfreezeRejected,
+                  ),
+              ]),
+            };
       return Branch(
         id: id.toString(),
         name: bilingual(name),
+        request: request,
+        requestedOn: sentOn,
+        approval: approved
+            ? DeleteApproval(cancelRequested: restore?.pending ?? false)
+            : null,
+        freeze: switch (freeze?.pending) {
+          true => FreezeRequest.pending,
+          false => FreezeRequest.rejected,
+          null => FreezeRequest.none,
+        },
+        freezeRequestedOn: freeze?.sentOn,
         reviewStatus: reviewStatus,
         lifecycle: switch (state) {
           'frozen' => BranchLifecycle.frozen,
@@ -58,6 +96,41 @@ abstract final class BranchModel {
     }
     throw const FormatException('Invalid clinic branch');
   }
+
+  // ASSUMPTION(api): Q-16, each entry of `requests` is
+  // `{status: pending|rejected, sentOn: yyyy-mm-dd…}`.
+  static ({bool pending, DateTime? sentOn})? _record(
+    Object? requests,
+    String type,
+  ) {
+    if (requests is! Map<String, Object?>) return null;
+    final record = requests[type];
+    if (record is! Map<String, Object?>) return null;
+    final status = record['status'];
+    if (status != 'pending' && status != 'rejected') return null;
+    final sentOn = record['sentOn'];
+    return (
+      pending: status == 'pending',
+      sentOn: sentOn is String && sentOn.length >= 10
+          ? DateTime.tryParse(sentOn.substring(0, 10))
+          : null,
+    );
+  }
+
+  static (BranchRequest, DateTime?) _sent(
+    ({bool pending, DateTime? sentOn})? record,
+    BranchRequest pending,
+    BranchRequest rejected,
+  ) => record == null
+      ? (BranchRequest.none, null)
+      : (record.pending ? pending : rejected, record.sentOn);
+
+  static (BranchRequest, DateTime?) _firstSent(
+    List<(BranchRequest, DateTime?)> sent,
+  ) => sent.firstWhere(
+    (entry) => entry.$1 != BranchRequest.none,
+    orElse: () => (BranchRequest.none, null),
+  );
 
   /// `account` of `/bootstrap` with its branches.
   static ClinicBranches clinicFromApi(
@@ -107,6 +180,7 @@ abstract final class BranchModel {
       final Map<String, Object?> a => DeleteApproval(
         remaining: a['remaining']! as int,
         last: DateTime.parse(a['last']! as String),
+        cancelRequested: a['cancel_requested'] as bool? ?? false,
       ),
       _ => null,
     },

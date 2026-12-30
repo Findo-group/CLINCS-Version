@@ -103,6 +103,28 @@ class TimesCubit extends Cubit<TimesState> implements WeekEditing {
     return null;
   }
 
+  /// Adds a start, or changes the one at [from], with the number of
+  /// patients who can book it. A booked start keeps its time; its number
+  /// may change, and the server refuses one below the bookings it holds.
+  WeekRefusal? saveStart(
+    int day, {
+    required int minute,
+    required int capacity,
+    int? from,
+  }) {
+    if (from != null && from != minute && state.guard.isBooked(day, from)) {
+      return WeekRefusal.booked;
+    }
+    if (from == minute && state.week[day].capacityAt(minute) == capacity) {
+      return null;
+    }
+    final week = from == null
+        ? state.week.addStart(day, minute)
+        : state.week.replaceStart(day, from, minute);
+    unawaited(_save(week.withCapacity(day, minute, capacity)));
+    return null;
+  }
+
   @override
   WeekRefusal? removeStart(int day, int minute) {
     if (state.guard.isBooked(day, minute)) return WeekRefusal.booked;

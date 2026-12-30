@@ -134,8 +134,8 @@ class DoctorsCubit extends Cubit<DoctorsState> {
           state.copyWith(
             status: LoadStatus.ready,
             catalogue: value,
-            // The first speciality opens on the first load (canvas).
-            expanded: first ? {value.specialities.first.id} : null,
+            // Every speciality opens on the first load (demo).
+            expanded: first ? {for (final s in value.specialities) s.id} : null,
           ),
         );
       case Err(:final failure):

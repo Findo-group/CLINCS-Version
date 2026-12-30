@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:urclinic_clinic_app/app/app.dart';
+import 'package:urclinic_clinic_app/core/design_system/widgets/app_button.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/app_tab_bar.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/app_text_field.dart';
 import 'package:urclinic_clinic_app/core/di/service_locator.dart';
@@ -9,6 +10,8 @@ import 'package:urclinic_clinic_app/features/auth/presentation/session/session_c
 import 'package:urclinic_clinic_app/features/branches/presentation/cubit/branch_cubit.dart';
 import 'package:urclinic_clinic_app/features/doctors/presentation/doctor_form/pages/doctor_form_page.dart';
 import 'package:urclinic_clinic_app/features/doctors/presentation/doctors/pages/doctors_page.dart';
+import 'package:urclinic_clinic_app/features/doctors/presentation/doctors/widgets/speciality_card.dart';
+import 'package:urclinic_clinic_app/features/doctors/presentation/shared/widgets/doctor_parts.dart';
 import 'package:urclinic_clinic_app/features/schedule/presentation/cubit/schedule_cubit.dart';
 import 'package:urclinic_clinic_app/features/today/presentation/cubit/today_cubit.dart';
 
@@ -92,43 +95,58 @@ void main() {
   }
 
   Finder inCard(String speciality, Finder finder) => find.descendant(
-    of: find
-        .ancestor(of: find.text(speciality), matching: find.byType(Material))
-        .first,
+    of: find.widgetWithText(SpecialityCard, speciality),
     matching: finder,
   );
 
+  /// The top «+ إضافة طبيب», not a card's.
+  final topAddDoctor = find.widgetWithText(AppButton, '+ إضافة طبيب');
+
   group('Specialities & doctors', () {
-    testWidgets('lists the specialities; the first one is open', (
-      tester,
-    ) async {
+    testWidgets('lists the specialities, all open', (tester) async {
       await start(tester);
       expect(find.byType(DoctorsPage), findsOneWidget);
       expect(find.textContaining('«حدّث وانشر»'), findsOneWidget);
       expect(find.text('تقويم الأسنان'), findsOneWidget);
-      expect(find.text('طبيب واحد · ٣ خدمات'), findsWidgets);
-      expect(find.text('ما في أطباء · خدمتين'), findsOneWidget);
-      // Open: its services, its doctor and where else he works.
+      // Its services, its doctor and how many doctors it has.
       expect(find.text('تقويم معدني'), findsOneWidget);
-      expect(find.text('د. فهد الرشيدي'), findsOneWidget);
       expect(
-        find.text('استشاري · كمان في «طب الأسنان التجميلي»'),
+        inCard('تقويم الأسنان', find.text('د. فهد الرشيدي')),
         findsOneWidget,
       );
-      expect(find.text('انقل أطباءه أو شيلهم أول'), findsOneWidget);
+      expect(inCard('تقويم الأسنان', find.text('١')), findsOneWidget);
+      expect(
+        inCard('تقويم الأسنان', find.text('شيل من التخصص')),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('a speciality opens and closes', (tester) async {
+    testWidgets('closing a speciality hides its doctors only', (tester) async {
       await start(tester);
       await tap(tester, find.text('تقويم الأسنان'));
-      expect(find.text('تقويم معدني'), findsNothing);
-      await tap(tester, find.text('طب الأسنان العام'));
-      expect(find.text('د. سارة العنزي'), findsOneWidget);
-      // Her only speciality: removing her is «حذف».
+      expect(find.text('تقويم معدني'), findsOneWidget);
       expect(
-        find.text('هذا تخصصه الوحيد. للشيل استخدم «حذف».'),
+        inCard('تقويم الأسنان', find.text('د. فهد الرشيدي')),
+        findsNothing,
+      );
+      // Her only speciality: there is nothing to unlink her from.
+      await reveal(tester, find.text('د. سارة العنزي'));
+      expect(
+        inCard('طب الأسنان العام', find.text('شيل من التخصص')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('«×» on a speciality with doctors says why not', (
+      tester,
+    ) async {
+      await start(tester);
+      await tap(tester, inCard('تقويم الأسنان', find.byTooltip('حذف التخصص')));
+      expect(
+        find.text('ما يمكن حذف القسم وفيه أطباء. انقلهم أو احذفهم أول'),
         findsOneWidget,
       );
+      expect(find.text('حذف التخصص «تقويم الأسنان»؟'), findsNothing);
     });
 
     testWidgets('adds a speciality and marks the branch changed', (
@@ -153,14 +171,12 @@ void main() {
 
     testWidgets('adds and deletes a service', (tester) async {
       await start(tester);
-      await tap(tester, find.text('+ إضافة خدمة'));
+      await tap(tester, inCard('تقويم الأسنان', find.text('+ إضافة خدمة')));
       expect(find.text('إضافة خدمة في «تقويم الأسنان»'), findsOneWidget);
       await type(tester, 'الاسم بالعربي', 'تقويم لساني');
       await type(tester, 'الاسم بالإنجليزي', 'Lingual braces');
       await tap(tester, find.text('إضافة'));
       expect(find.text('تقويم لساني'), findsOneWidget);
-      // Orthodontics now has four, like General.
-      expect(find.text('طبيب واحد · ٤ خدمات'), findsNWidgets(2));
       await tap(tester, find.byTooltip('حذف الخدمة تقويم معدني'));
       expect(find.text('انحذفت الخدمة «تقويم معدني»'), findsOneWidget);
       expect(find.text('تقويم معدني'), findsNothing);
@@ -170,28 +186,30 @@ void main() {
       tester,
     ) async {
       await start(tester);
-      await tap(tester, find.text('شيل من التخصص'));
+      await tap(tester, inCard('تقويم الأسنان', find.text('شيل من التخصص')));
       expect(
         find.text('انشال د. فهد الرشيدي من «تقويم الأسنان»'),
         findsOneWidget,
       );
-      expect(find.text('ما في أطباء · ٣ خدمات'), findsOneWidget);
+      expect(
+        inCard('تقويم الأسنان', find.text('ما في أطباء بهالتخصص للحين.')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('an empty speciality is deleted after a confirmation', (
       tester,
     ) async {
       await start(tester);
-      await tap(tester, find.text('جراحة الفم والوجه والفكين'));
       await tap(
         tester,
-        inCard('جراحة الفم والوجه والفكين', find.text('حذف التخصص')),
+        inCard('جراحة الفم والوجه والفكين', find.byTooltip('حذف التخصص')),
       );
       expect(
         find.text('حذف التخصص «جراحة الفم والوجه والفكين»؟'),
         findsOneWidget,
       );
-      await tap(tester, find.text('حذف التخصص').last);
+      await tap(tester, find.widgetWithText(AppButton, 'حذف التخصص'));
       expect(
         find.text('انحذف التخصص «جراحة الفم والوجه والفكين»'),
         findsOneWidget,
@@ -200,16 +218,15 @@ void main() {
 
     testWidgets('links Dr Sara to surgery with one service', (tester) async {
       await start(tester);
-      await tap(tester, find.text('جراحة الفم والوجه والفكين'));
       await tap(
         tester,
-        inCard('جراحة الفم والوجه والفكين', find.text('+ إضافة طبيب هني')),
+        inCard('جراحة الفم والوجه والفكين', find.text('+ إضافة طبيب')),
       );
       expect(
         find.text('إضافة طبيب في «جراحة الفم والوجه والفكين»'),
         findsOneWidget,
       );
-      await tap(tester, find.text('د. سارة العنزي'));
+      await tap(tester, find.widgetWithText(ChoiceTile, 'د. سارة العنزي'));
       await tap(tester, find.text('خلع جراحي').last);
       await tap(tester, find.text('إضافة للتخصص'));
       expect(
@@ -230,7 +247,7 @@ void main() {
       tester,
     ) async {
       await start(tester);
-      await tap(tester, find.text('+ إضافة طبيب'));
+      await tap(tester, topAddDoctor);
       await tap(tester, find.text('جراحة الفم والوجه والفكين').last);
       await tap(tester, find.text('متابعة'));
       await tap(tester, find.text('طبيب جديد'));
@@ -289,7 +306,7 @@ void main() {
       tester,
     ) async {
       await start(tester);
-      await tap(tester, find.text('تعديل'));
+      await tap(tester, find.text('تعديل').first);
       expect(find.text('تعديل: د. فهد الرشيدي'), findsOneWidget);
       // Monday 7 December, 4:30 pm, is booked.
       await reveal(tester, find.bySemanticsLabel('يداوم السبت'));

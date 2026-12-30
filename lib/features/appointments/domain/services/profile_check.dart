@@ -39,7 +39,22 @@ abstract final class ProfileGap {
   static const notGoogle = 'not_google';
   static const unresolved = 'unresolved';
   static const logoDimensions = 'logo_invalid_dimensions';
+  static const photoRatio = 'photo_invalid_ratio';
+  static const photoUnreadable = 'photo_unreadable';
 }
+
+/// Whether a picked picture may be sent: the logo is 512 × 512 (Q-35), and
+/// the branch picture and the pictures from inside are 2:1, within a
+/// hundredth for rounding (Q-56, the owner).
+bool fitsPhotoShape(
+  ProfilePhotoKind kind, {
+  required int width,
+  required int height,
+}) => switch (kind) {
+  ProfilePhotoKind.logo => width == 512 && height == 512,
+  ProfilePhotoKind.branch || ProfilePhotoKind.gallery =>
+    height > 0 && (width - 2 * height).abs() <= height * 0.02,
+};
 
 /// Why a day's periods fail (R51).
 enum PeriodProblem { order, overlap }

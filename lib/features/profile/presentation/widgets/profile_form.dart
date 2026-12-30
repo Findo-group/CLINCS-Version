@@ -134,6 +134,8 @@ class ProfileFormState extends State<ProfileForm> {
         mimeType: file.mimeType,
       ));
       if (!mounted || cubit.state.branchId != branchId) return;
+      // A wrong shape is said under its own picture.
+      if (cubit.state.rejectedPhoto == kind) return;
       AppToast.show(
         context,
         message: switch (result) {
@@ -142,6 +144,8 @@ class ProfileFormState extends State<ProfileForm> {
             kind == ProfilePhotoKind.logo
                 ? 'profile_logo_uploaded'.tr()
                 : 'profile_photo_uploaded'.tr(),
+          Err(failure: ValidationFailure(code: ProfileGap.photoUnreadable)) =>
+            'profile_photo_unreadable'.tr(),
           Err(failure: ValidationFailure(code: ProfileGap.logoDimensions)) =>
             'profile_logo_invalid_dimensions'.tr(),
           Err(failure: ValidationFailure()) =>
@@ -235,6 +239,7 @@ class ProfileFormState extends State<ProfileForm> {
                   mediaDisabled:
                       state.saving || state.mediaBusy || _pickingPhoto,
                   uploadingPhoto: state.uploadingPhoto,
+                  rejectedPhoto: state.rejectedPhoto,
                   previewPending: state.pendingPhotos.isNotEmpty,
                 ),
               ],

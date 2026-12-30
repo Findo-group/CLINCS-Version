@@ -247,7 +247,13 @@ final class FakeBranchDataSource implements BranchRemoteDataSource {
   @override
   Future<Branch> requestRestore(String branchId) => _update(
     branchId,
-    (b) => b.copyWith(request: BranchRequest.restorePending),
+    (b) => switch (b.approval) {
+      final approval? => b.copyWith(
+        request: BranchRequest.deleteApproved,
+        approval: approval.copyWith(cancelRequested: true),
+      ),
+      null => b.copyWith(request: BranchRequest.restorePending),
+    },
   );
 
   @override

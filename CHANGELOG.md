@@ -5,7 +5,30 @@ follow SemVer 0.x until the first store release.
 
 ## [Unreleased]
 
+### Fixed
+- «الإعدادات» keeps a pending or refused freeze, unfreeze, delete or restore
+  request after a reload, and shows an approved delete with the visits left.
+- Saving the clinic name right after changing the email or password no longer
+  fails on the old account revision.
+
 ### Changed
+- «الإعدادات» follows the demo: the page description, a «اللغة» card, the
+  branch name on the freeze and delete cards, a frozen branch with «طلب فك
+  التجميد», and the demo's wording. Calling off an approved delete sends a
+  `restore` request.
+- The server address is `https://api.urclinicapp.com/v1/clinic`. A saved
+  sign-in belongs to the address it was made on, so staff sign in once more.
+- The speciality cards on «التخصصات والأطباء» follow the demo: all open on
+  arrival, the doctor count in a badge, a dashed «+ إضافة طبيب» and «×» in the
+  header, outlined buttons on each doctor, and the doctor's photo when there is
+  one. Closing a card hides its doctors only; «×» on a speciality with doctors
+  says why it cannot go; «شيل من التخصص» shows only when it can be used.
+- «أوقات الأسبوع» on the times page follows the demo: a time and its number of
+  bookings (1 to 10) are chosen inside the day, and a booked time can take
+  another number. A number the server refuses shows in a snackbar and the week
+  goes back.
+- Changing a time or copying Sunday keeps the number of bookings; before, it
+  went back to one.
 - All appointments follows the demo (ADR 0023): bookings open their details with
   attendance and cancel, a free start books by phone, several bookings share one
   box, leave reads «إجازة», a hint sits over the table and «إلى» cannot go before

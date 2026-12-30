@@ -17,7 +17,15 @@ final class ApiOfferDataSource implements OfferRemoteDataSource {
 
   @override
   Future<List<Offer>> offers(String branchId, {bool refresh = false}) async =>
-      (await _workspace.load(refresh: refresh)).offers[branchId] ?? const [];
+      _newestFirst(
+        (await _workspace.load(refresh: refresh)).offers[branchId] ?? const [],
+      );
+
+  // ASSUMPTION(api): Q-60, no `createdAt`: a later offer has a larger ID.
+  static List<Offer> _newestFirst(List<Offer> offers) => [...offers]
+    ..sort(
+      (a, b) => (int.tryParse(b.id) ?? 0).compareTo(int.tryParse(a.id) ?? 0),
+    );
 
   @override
   Future<Offer> save(String branchId, Offer offer) async {

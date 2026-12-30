@@ -55,16 +55,34 @@ enum FreezeRequest { none, pending, rejected }
 /// What the admin's approval of a delete leaves to do (R41): the visits
 /// booked before it run to the last one, then the branch goes.
 final class DeleteApproval extends Equatable {
-  const DeleteApproval({required this.remaining, required this.last});
+  const DeleteApproval({
+    this.remaining = 0,
+    this.last,
+    this.cancelRequested = false,
+  });
 
   /// Visits still to come.
   final int remaining;
 
-  /// The last of them.
-  final DateTime last;
+  /// The last of them, when one is known.
+  final DateTime? last;
+
+  /// The clinic asked to call the delete off (a `restore` request) and the
+  /// admin has not answered.
+  final bool cancelRequested;
+
+  DeleteApproval copyWith({
+    int? remaining,
+    DateTime? last,
+    bool? cancelRequested,
+  }) => DeleteApproval(
+    remaining: remaining ?? this.remaining,
+    last: last ?? this.last,
+    cancelRequested: cancelRequested ?? this.cancelRequested,
+  );
 
   @override
-  List<Object?> get props => [remaining, last];
+  List<Object?> get props => [remaining, last, cancelRequested];
 }
 
 final class Branch extends Equatable {

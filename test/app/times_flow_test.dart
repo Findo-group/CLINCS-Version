@@ -1,11 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:urclinic_clinic_app/app/app.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/app_tab_bar.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/app_text_field.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/month_calendar.dart';
 import 'package:urclinic_clinic_app/core/di/service_locator.dart';
+import 'package:urclinic_clinic_app/core/error/failure.dart';
 import 'package:urclinic_clinic_app/core/l10n/app_locales.dart';
+import 'package:urclinic_clinic_app/core/result/result.dart';
+import 'package:urclinic_clinic_app/features/appointments/data/datasources/fake_appointment_data_source.dart';
+import 'package:urclinic_clinic_app/features/appointments/data/repositories/catalogue_repository_impl.dart';
+import 'package:urclinic_clinic_app/features/appointments/domain/entities/catalogue.dart';
+import 'package:urclinic_clinic_app/features/appointments/domain/repositories/catalogue_repository.dart';
 import 'package:urclinic_clinic_app/features/auth/presentation/session/session_cubit.dart';
 import 'package:urclinic_clinic_app/features/branches/presentation/cubit/branch_cubit.dart';
 import 'package:urclinic_clinic_app/features/doctors/presentation/times/pages/times_page.dart';
@@ -14,11 +21,40 @@ import '../helpers/auth_fakes.dart';
 import '../helpers/pump_app.dart';
 import '../helpers/shell_fakes.dart';
 
+class _MockCatalogue extends Mock implements CatalogueRepository {}
+
+/// Reads the mock clinic and refuses every week, as the server does a
+/// number of bookings below those already made.
+CatalogueRepository _refusingCatalogue() {
+  final real = CatalogueRepositoryImpl(sl<FakeAppointmentDataSource>());
+  final mock = _MockCatalogue();
+  when(
+    () => mock.catalogue(any()),
+  ).thenAnswer((i) => real.catalogue(i.positionalArguments[0] as String));
+  when(() => mock.upcoming(any(), any())).thenAnswer(
+    (i) => real.upcoming(
+      i.positionalArguments[0] as String,
+      i.positionalArguments[1] as String,
+    ),
+  );
+  when(() => mock.leaves(any(), any())).thenAnswer(
+    (i) => real.leaves(
+      i.positionalArguments[0] as String,
+      i.positionalArguments[1] as String,
+    ),
+  );
+  when(() => mock.saveWeek(any(), any(), any())).thenAnswer(
+    (_) async => const Err(ConflictFailure(serverMessage: 'booked_time')),
+  );
+  return mock;
+}
+
 /// «أوقات المواعيد» (phase 8) on the mock clinic, Sunday 6 December at
 /// 2:20 pm. Dr Fahad has two app bookings and one phone booking on
 /// Monday 7 December; Dr Noura is off on Wednesday 9 December.
 void main() {
   setUpAll(initLocalizationForTests);
+  setUpAll(() => registerFallbackValue(emptyWeek));
   setUp(registerShellFakes);
   tearDown(sl.reset);
 
@@ -171,6 +207,50 @@ void main() {
     await tap(tester, find.text('المواعيد'));
     expect(find.text('مواعيد بأيام الإجازة'), findsOneWidget);
     expect(find.text('العيادة تتواصل معاهم بنفسها.'), findsOneWidget);
+  });
+
+  testWidgets('a start is added with its number of bookings', (tester) async {
+    await start(tester);
+    await tap(tester, find.text('+ إضافة وقت').first);
+
+    // A time is required.
+    await tap(tester, find.text('إضافة'));
+    expect(find.text('اختار الوقت'), findsNWidgets(2));
+
+    await tap(tester, find.text('اختار الوقت').first);
+    await tap(tester, find.text('٩:١٥ صباحًا'));
+    await tap(tester, find.text('عدد الحجوزات'));
+    await tap(tester, find.text('٣').last);
+    await tap(tester, find.text('إضافة'));
+
+    expect(find.text('٩:١٥ صباحًا'), findsOneWidget);
+    expect(find.text('٣ حجوزات'), findsOneWidget);
+    expect(branchChanged(), isTrue);
+
+    // Changing the time keeps the number.
+    await tap(tester, find.text('٩:١٥ صباحًا'));
+    await tap(tester, find.text('٩:١٥ صباحًا'));
+    await tap(tester, find.text('٩:٣٠ صباحًا'));
+    await tap(tester, find.text('حفظ'));
+    expect(find.text('٩:١٥ صباحًا'), findsNothing);
+    expect(find.text('٣ حجوزات'), findsOneWidget);
+  });
+
+  testWidgets('a refusal from the server shows and the week goes back', (
+    tester,
+  ) async {
+    sl
+      ..unregister<CatalogueRepository>()
+      ..registerLazySingleton<CatalogueRepository>(_refusingCatalogue);
+    await start(tester);
+    await tap(tester, find.text('+ إضافة وقت').first);
+    await tap(tester, find.text('اختار الوقت').first);
+    await tap(tester, find.text('٩:١٥ صباحًا'));
+    await tap(tester, find.text('إضافة'));
+
+    expect(find.byType(SnackBar), findsOneWidget);
+    expect(find.textContaining('يتعارض مع حجوزات قائمة'), findsOneWidget);
+    expect(find.text('٩:١٥ صباحًا'), findsNothing);
   });
 
   testLayouts('Times fit', (tester, layout) async {

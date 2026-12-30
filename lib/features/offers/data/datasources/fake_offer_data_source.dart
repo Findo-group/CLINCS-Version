@@ -27,6 +27,8 @@ final class FakeOfferDataSource implements OfferRemoteDataSource {
   Map<String, List<Offer>>? _offers;
   final Map<String, List<AdRequest>> _ads = {};
   var _next = 0;
+  List<AdPlace> _places = const [];
+  var _contact = const AdContact();
 
   Future<Map<String, List<Offer>>> _load() async {
     final loaded = _offers;
@@ -39,6 +41,21 @@ final class FakeOfferDataSource implements OfferRemoteDataSource {
       final branch = value! as Map<String, Object?>;
       offers[key] = [for (final o in _list(branch['offers'])) _offer(o)];
       _ads[key] = [for (final a in _list(branch['ads'])) _ad(a)];
+    }
+    _places = [
+      for (final p in _list(json['adPlaces']))
+        AdPlace(
+          type: p['type'] == 'banner' ? AdType.banner : AdType.mostSearched,
+          slot: p['slot']! as int,
+          from: _date(p['from']),
+          to: _date(p['to']),
+        ),
+    ];
+    if (json['advertContact'] case final Map<String, Object?> contact) {
+      _contact = AdContact(
+        phone: contact['whatsapp'] as String?,
+        email: contact['email'] as String?,
+      );
     }
     return _offers = offers;
   }
@@ -114,7 +131,11 @@ final class FakeOfferDataSource implements OfferRemoteDataSource {
   @override
   Future<AdHistory> adRequests(String branchId) async {
     await _branch(branchId);
-    return AdHistory(requests: List.unmodifiable(_ads[branchId] ??= []));
+    return AdHistory(
+      requests: List.unmodifiable(_ads[branchId] ??= []),
+      places: _places,
+      contact: _contact,
+    );
   }
 
   @override
@@ -145,6 +166,7 @@ final class FakeOfferDataSource implements OfferRemoteDataSource {
       type: type,
       start: dateOnly(start),
       weeks: weeks,
+      requestedOn: dateOnly(_clock.now()),
     );
     (_ads[branchId] ??= []).insert(0, request);
     return request;
@@ -196,5 +218,6 @@ final class FakeOfferDataSource implements OfferRemoteDataSource {
     bookedFrom: _maybeDate(a['booked_from']),
     bookedTo: _maybeDate(a['booked_to']),
     message: a['message'] as String?,
+    requestedOn: _maybeDate(a['requestedOn']),
   );
 }

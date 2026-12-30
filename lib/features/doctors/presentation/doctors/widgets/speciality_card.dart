@@ -1,12 +1,12 @@
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
-import 'package:urclinic_clinic_app/core/design_system/app_motion.dart';
 import 'package:urclinic_clinic_app/core/design_system/app_spacing.dart';
 import 'package:urclinic_clinic_app/core/design_system/app_theme_context.dart';
 import 'package:urclinic_clinic_app/core/design_system/icons/app_icons.dart';
 import 'package:urclinic_clinic_app/core/text/app_format.dart';
 import 'package:urclinic_clinic_app/features/appointments/domain/entities/catalogue.dart';
 import 'package:urclinic_clinic_app/features/appointments/domain/entities/schedule.dart';
+import 'package:urclinic_clinic_app/features/doctors/presentation/shared/widgets/dashed_button.dart';
 import 'package:urclinic_clinic_app/features/doctors/presentation/shared/widgets/doctor_text.dart';
 import 'package:urclinic_clinic_app/features/schedule/presentation/widgets/schedule_parts.dart';
 
@@ -22,9 +22,10 @@ abstract interface class SpecialityActions {
   void deleteSpeciality(Speciality speciality);
 }
 
-/// One speciality (canvas Doctors, R23, R25): its name and counts; open,
-/// its services and its doctors with «تعديل», «شيل من التخصص» and «حذف».
-class SpecialityCard extends StatelessWidget {
+/// One speciality, as in the demo (R23, R25): its name, how many doctors,
+/// «+ إضافة طبيب» and «×»; its services; then its doctors with «تعديل»,
+/// «شيل من التخصص» and «حذف». Closing it hides the doctors only.
+class SpecialityCard extends StatefulWidget {
   const SpecialityCard({
     required this.speciality,
     required this.catalogue,
@@ -39,72 +40,59 @@ class SpecialityCard extends StatelessWidget {
   final SpecialityActions actions;
 
   @override
+  State<SpecialityCard> createState() => _SpecialityCardState();
+}
+
+class _SpecialityCardState extends State<SpecialityCard> {
+  /// «×» was tapped while doctors are still in the speciality.
+  bool _refused = false;
+
+  @override
   Widget build(BuildContext context) {
+    final speciality = widget.speciality;
+    final actions = widget.actions;
     final colors = context.colors;
     final texts = context.texts;
     final format = AppFormat.of(context);
-    final doctors = catalogue.doctorsIn(speciality.id);
-    final services = speciality.services.length;
+    final doctors = widget.catalogue.doctorsIn(speciality.id);
     final name = localName(context, speciality.name);
     final divider = BorderSide(color: colors.neutralSoft);
     return Material(
       color: context.scheme.surface,
-      borderRadius: BorderRadius.circular(AppRadius.card),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        side: BorderSide(color: colors.line),
+      ),
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Semantics(
             button: true,
-            expanded: expanded,
+            expanded: widget.expanded,
             hint: 'doctors_expand'.tr(namedArgs: {'name': name}),
             child: InkWell(
               onTap: () => actions.toggle(speciality),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 56),
+                constraints: const BoxConstraints(
+                  minHeight: AppSizes.minTapTarget,
+                ),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.s16,
-                    vertical: AppSpacing.s14,
-                  ),
+                  padding: const EdgeInsetsDirectional.fromSTEB(12, 12, 12, 4),
                   child: Row(
-                    spacing: AppSpacing.s10,
+                    spacing: AppSpacing.s8,
                     children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              name,
-                              style: texts.bodyLarge.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            Text(
-                              'doctors_summary'.tr(
-                                namedArgs: {
-                                  'doctors': 'doctors_count'.plural(
-                                    doctors.length,
-                                    args: [format.number(doctors.length)],
-                                  ),
-                                  'services': 'doctors_services_count'.plural(
-                                    services,
-                                    args: [format.number(services)],
-                                  ),
-                                },
-                              ),
-                              style: texts.caption,
-                            ),
-                          ],
-                        ),
+                      Icon(
+                        widget.expanded ? AppIcons.expand : AppIcons.forward,
+                        size: 18,
+                        color: colors.muted,
                       ),
-                      AnimatedRotation(
-                        turns: expanded ? 0.5 : 0,
-                        duration: AppMotion.of(context, AppMotion.sheetClose),
-                        child: Icon(
-                          AppIcons.expand,
-                          size: 18,
-                          color: colors.muted,
+                      Expanded(
+                        child: Text(
+                          name,
+                          style: texts.bodyLarge.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                     ],
@@ -113,107 +101,103 @@ class SpecialityCard extends StatelessWidget {
               ),
             ),
           ),
-          if (expanded) ...[
-            DecoratedBox(
-              decoration: BoxDecoration(border: Border(top: divider)),
-              child: Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: AppSpacing.s8,
-                  children: [
-                    _Label('doctors_services'.tr()),
-                    if (speciality.services.isEmpty)
-                      Text('doctors_no_services'.tr(), style: texts.caption),
-                    Wrap(
-                      spacing: AppSpacing.s6,
-                      runSpacing: AppSpacing.s6,
-                      children: [
-                        for (final v in speciality.services)
-                          _ServiceTag(
-                            label: localName(context, v.name),
-                            onDelete: () =>
-                                actions.deleteService(speciality, v),
-                          ),
-                        _AddChip(
-                          label: 'doctors_add_service'.tr(),
-                          onTap: () => actions.addService(speciality),
-                        ),
-                      ],
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
+            child: Row(
+              spacing: AppSpacing.s8,
+              children: [
+                _CountBadge(
+                  label: format.number(doctors.length),
+                  semanticLabel: 'doctors_count'.plural(
+                    doctors.length,
+                    args: [format.number(doctors.length)],
+                  ),
+                ),
+                Expanded(
+                  child: Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: DashedButton(
+                      label: 'doctors_add_doctor'.tr(),
+                      semanticLabel: 'doctors_link_title'.tr(
+                        namedArgs: {'name': name},
+                      ),
+                      onTap: () => actions.addDoctor(speciality),
                     ),
-                  ],
+                  ),
+                ),
+                IconButton.outlined(
+                  tooltip: 'doctors_delete_speciality'.tr(),
+                  onPressed: () {
+                    if (doctors.isEmpty) {
+                      actions.deleteSpeciality(speciality);
+                    } else {
+                      setState(() => _refused = true);
+                    }
+                  },
+                  icon: const Icon(AppIcons.close, size: 14),
+                  style: IconButton.styleFrom(
+                    foregroundColor: colors.ink,
+                    side: BorderSide(color: colors.controlLine),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.badge),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (_refused && doctors.isNotEmpty)
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 12, 0),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  'doctors_delete_speciality_locked'.tr(),
+                  style: texts.caption.copyWith(color: colors.danger),
                 ),
               ),
             ),
-            DecoratedBox(
-              decoration: BoxDecoration(border: Border(top: divider)),
-              child: Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 8, 0),
-                child: Row(
-                  children: [
-                    Expanded(child: _Label('doctors_doctors'.tr())),
-                    TextButton(
-                      onPressed: () => actions.addDoctor(speciality),
-                      child: Text('doctors_add_here'.tr()),
-                    ),
-                  ],
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.s12),
+            child: Wrap(
+              spacing: AppSpacing.s8,
+              runSpacing: AppSpacing.s8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  'doctors_services'.tr(),
+                  style: texts.caption.copyWith(color: colors.ink),
                 ),
-              ),
+                for (final v in speciality.services)
+                  _ServiceTag(
+                    label: localName(context, v.name),
+                    onDelete: () => actions.deleteService(speciality, v),
+                  ),
+                DashedButton(
+                  label: 'doctors_add_service'.tr(),
+                  onTap: () => actions.addService(speciality),
+                ),
+              ],
             ),
+          ),
+          if (widget.expanded) ...[
             if (doctors.isEmpty)
-              Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 12),
-                child: Text('doctors_no_doctors'.tr(), style: texts.caption),
-              ),
-            for (var i = 0; i < doctors.length; i++)
               DecoratedBox(
-                decoration: BoxDecoration(
-                  border: i == 0 ? null : Border(top: divider),
+                decoration: BoxDecoration(border: Border(top: divider)),
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.s12),
+                  child: Text('doctors_no_doctors'.tr(), style: texts.caption),
                 ),
+              ),
+            for (final doctor in doctors)
+              DecoratedBox(
+                decoration: BoxDecoration(border: Border(top: divider)),
                 child: _DoctorRow(
-                  doctor: doctors[i],
+                  doctor: doctor,
                   speciality: speciality,
-                  catalogue: catalogue,
                   actions: actions,
                 ),
               ),
-            DecoratedBox(
-              decoration: BoxDecoration(border: Border(top: divider)),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.s8,
-                  vertical: AppSpacing.s2,
-                ),
-                child: Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: AppSpacing.s8,
-                  children: [
-                    TextButton.icon(
-                      onPressed: doctors.isEmpty
-                          ? () => actions.deleteSpeciality(speciality)
-                          : null,
-                      icon: const Icon(AppIcons.delete, size: 16),
-                      label: Text('doctors_delete_speciality'.tr()),
-                      style: TextButton.styleFrom(
-                        foregroundColor: colors.danger,
-                        disabledForegroundColor: colors.disabled,
-                        textStyle: texts.caption,
-                      ),
-                    ),
-                    if (doctors.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: AppSpacing.s8,
-                        ),
-                        child: Text(
-                          'doctors_delete_speciality_locked'.tr(),
-                          style: texts.caption,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
           ],
         ],
       ),
@@ -221,15 +205,30 @@ class SpecialityCard extends StatelessWidget {
   }
 }
 
-class _Label extends StatelessWidget {
-  const _Label(this.text);
+/// How many doctors the speciality has.
+class _CountBadge extends StatelessWidget {
+  const _CountBadge({required this.label, required this.semanticLabel});
 
-  final String text;
+  final String label;
+  final String semanticLabel;
 
   @override
-  Widget build(BuildContext context) => Text(
-    text,
-    style: context.texts.caption.copyWith(fontWeight: FontWeight.w600),
+  Widget build(BuildContext context) => Semantics(
+    label: semanticLabel,
+    excludeSemantics: true,
+    child: Container(
+      constraints: const BoxConstraints(minWidth: 32, minHeight: 24),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8),
+      decoration: BoxDecoration(
+        color: context.colors.neutralSoft,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+      ),
+      child: Center(
+        widthFactor: 1,
+        heightFactor: 1,
+        child: Text(label, style: context.texts.caption),
+      ),
+    ),
   );
 }
 
@@ -246,8 +245,8 @@ class _ServiceTag extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: AppSizes.minTapTarget),
       padding: const EdgeInsetsDirectional.only(start: AppSpacing.s12),
       decoration: BoxDecoration(
-        color: colors.page,
-        borderRadius: BorderRadius.circular(AppRadius.control),
+        border: Border.all(color: colors.controlLine),
+        borderRadius: BorderRadius.circular(AppRadius.badge),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -269,98 +268,43 @@ class _ServiceTag extends StatelessWidget {
   }
 }
 
-class _AddChip extends StatelessWidget {
-  const _AddChip({required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Material(
-    color: context.colors.primarySoft,
-    borderRadius: BorderRadius.circular(AppRadius.control),
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: AppSizes.minTapTarget),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
-          child: Center(
-            widthFactor: 1,
-            child: Text(
-              label,
-              style: context.texts.caption.copyWith(
-                color: context.scheme.primary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
 class _DoctorRow extends StatelessWidget {
   const _DoctorRow({
     required this.doctor,
     required this.speciality,
-    required this.catalogue,
     required this.actions,
   });
 
   final DoctorProfile doctor;
   final Speciality speciality;
-  final Catalogue catalogue;
   final SpecialityActions actions;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final texts = context.texts;
-    final format = AppFormat.of(context);
-    final others = [
-      for (final m in doctor.memberships)
-        if (m.specialityId != speciality.id)
-          ?catalogue.speciality(m.specialityId),
-    ];
-    final title = localName(context, doctor.title);
-    final meta = others.isEmpty
-        ? title
-        : 'doctors_meta'.tr(
-            namedArgs: {
-              'title': title,
-              'also': 'doctors_also_in'.tr(
-                namedArgs: {
-                  'names': format.list([
-                    for (final s in others)
-                      'doctors_quoted'.tr(
-                        namedArgs: {'name': localName(context, s.name)},
-                      ),
-                  ]),
-                },
-              ),
-            },
-          );
-    final canUnlink = others.isNotEmpty;
-    final action = texts.caption.copyWith(fontWeight: FontWeight.w600);
+    // A doctor's only speciality can't be unlinked: that is «حذف».
+    final canUnlink = doctor.memberships.length > 1;
+    ButtonStyle outlined(Color text, Color edge) => OutlinedButton.styleFrom(
+      foregroundColor: text,
+      side: BorderSide(color: edge),
+      minimumSize: const Size(0, AppSizes.minTapTarget),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
+      textStyle: texts.caption.copyWith(fontWeight: FontWeight.w600),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.badge),
+      ),
+    );
     return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 8, 10),
+      padding: const EdgeInsets.all(AppSpacing.s12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.s6,
+        spacing: AppSpacing.s10,
         children: [
           Row(
             spacing: AppSpacing.s12,
             children: [
-              DoctorAvatar(
-                doctor: Doctor(
-                  id: doctor.id,
-                  name: doctor.name,
-                  specialities: const [],
-                ),
-              ),
+              _Avatar(doctor: doctor),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -371,52 +315,81 @@ class _DoctorRow extends StatelessWidget {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    Text(meta, style: texts.caption),
+                    Text(
+                      localName(context, doctor.title),
+                      style: texts.caption,
+                    ),
                   ],
                 ),
               ),
             ],
           ),
-          Padding(
-            padding: const EdgeInsetsDirectional.only(start: 44),
-            child: Row(
-              children: [
-                TextButton(
-                  onPressed: () => actions.edit(doctor),
-                  style: TextButton.styleFrom(textStyle: action),
-                  child: Text('doctors_edit'.tr()),
+          Wrap(
+            spacing: AppSpacing.s8,
+            runSpacing: AppSpacing.s8,
+            children: [
+              OutlinedButton(
+                onPressed: () => actions.edit(doctor),
+                style: outlined(colors.ink, colors.controlLine),
+                child: Text('doctors_edit'.tr()),
+              ),
+              if (canUnlink)
+                OutlinedButton(
+                  onPressed: () => actions.unlink(speciality, doctor),
+                  style: outlined(colors.ink, colors.controlLine),
+                  child: Text('doctors_unlink'.tr()),
                 ),
-                Flexible(
-                  child: TextButton(
-                    onPressed: canUnlink
-                        ? () => actions.unlink(speciality, doctor)
-                        : null,
-                    style: TextButton.styleFrom(
-                      foregroundColor: colors.ink,
-                      disabledForegroundColor: colors.disabled,
-                      textStyle: action,
-                    ),
-                    child: Text('doctors_unlink'.tr()),
-                  ),
-                ),
-                const Spacer(),
-                TextButton(
-                  onPressed: () => actions.delete(doctor),
-                  style: TextButton.styleFrom(
-                    foregroundColor: colors.danger,
-                    textStyle: action,
-                  ),
-                  child: Text('doctors_delete'.tr()),
-                ),
-              ],
-            ),
+              OutlinedButton(
+                onPressed: () => actions.delete(doctor),
+                style: outlined(colors.danger, colors.danger),
+                child: Text('doctors_delete'.tr()),
+              ),
+            ],
           ),
-          if (!canUnlink)
-            Padding(
-              padding: const EdgeInsetsDirectional.only(start: 52, end: 8),
-              child: Text('doctors_only_speciality'.tr(), style: texts.micro),
-            ),
         ],
+      ),
+    );
+  }
+}
+
+/// The doctor's photo, or the first letter of their name.
+class _Avatar extends StatelessWidget {
+  const _Avatar({required this.doctor});
+
+  final DoctorProfile doctor;
+
+  @override
+  Widget build(BuildContext context) {
+    final initials = doctorInitials(
+      Doctor(id: doctor.id, name: doctor.name, specialities: const []),
+      context.locale.languageCode,
+    );
+    final letter = Center(
+      child: Text(
+        initials.characters.take(1).toString(),
+        style: context.texts.bodyLarge.copyWith(
+          color: context.colors.navy,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+    final url = doctor.photoUrl;
+    return ExcludeSemantics(
+      child: Container(
+        width: 40,
+        height: 40,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: context.colors.primarySoft,
+          shape: BoxShape.circle,
+        ),
+        child: url == null || url.isEmpty
+            ? letter
+            : Image.network(
+                url,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => letter,
+              ),
       ),
     );
   }

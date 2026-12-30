@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:urclinic_clinic_app/app/shell/shell_doctors_page.dart';
+import 'package:urclinic_clinic_app/core/design_system/widgets/app_button.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/month_calendar.dart';
 import 'package:urclinic_clinic_app/core/di/service_locator.dart';
 import 'package:urclinic_clinic_app/core/l10n/app_locales.dart';
@@ -14,6 +15,7 @@ import 'package:urclinic_clinic_app/features/appointments/domain/repositories/ca
 import 'package:urclinic_clinic_app/features/branches/presentation/cubit/branch_cubit.dart';
 import 'package:urclinic_clinic_app/features/doctors/presentation/doctor_form/pages/doctor_form_args.dart';
 import 'package:urclinic_clinic_app/features/doctors/presentation/doctors/cubit/doctors_cubit.dart';
+import 'package:urclinic_clinic_app/features/doctors/presentation/doctors/widgets/speciality_card.dart';
 import 'package:urclinic_clinic_app/features/doctors/presentation/times/cubit/times_cubit.dart';
 
 import '../helpers/golden.dart';
@@ -133,12 +135,21 @@ void main() {
     (
       'pick_speciality',
       list,
-      (tester) => tap(tester, find.text('doctors_add_doctor'.tr())),
+      (tester) => tap(
+        tester,
+        find.widgetWithText(AppButton, 'doctors_add_doctor'.tr()),
+      ),
     ),
     (
       'link',
       list,
-      (tester) => tap(tester, find.text('doctors_add_here'.tr()).first),
+      (tester) => tap(
+        tester,
+        find.descendant(
+          of: find.byType(SpecialityCard).first,
+          matching: find.text('doctors_add_doctor'.tr()),
+        ),
+      ),
     ),
     (
       'delete_doctor',

@@ -35,27 +35,60 @@ class AdsCubit extends Cubit<AdsState> {
     if (branchId != null) await load(branchId);
   }
 
-  void setType(AdType type) => _edit(
-    state.copyWith(type: type, clearImage: type == AdType.mostSearched),
-    [AdField.type, AdField.image],
+  /// Each kind has its own places, so the period is chosen again.
+  void setType(AdType type) {
+    if (type == state.type) return;
+    _edit(state.copyWith(type: type, clearPeriod: true), [
+      AdField.type,
+      AdField.start,
+      AdField.duration,
+    ]);
+  }
+
+  /// A day of the calendar: one week from it.
+  void setStart(DateTime date) => _edit(
+    state.copyWith(start: dateOnly(date), weeks: 1),
+    [AdField.start, AdField.duration],
   );
 
-  void setStart(DateTime date) =>
-      _edit(state.copyWith(start: dateOnly(date)), [AdField.start]);
-
   void setWeeks(int weeks) =>
-      _edit(state.copyWith(weeks: weeks), [AdField.duration]);
+      _edit(state.copyWith(weeks: weeks), [AdField.duration, AdField.start]);
 
   void setEmail(String email) =>
       _edit(state.copyWith(email: email), [AdField.email]);
 
-  void setPhone(String phone) => _edit(state.copyWith(phone: phone), [
+  /// Any digits the keyboard gives, kept Latin, without the country code.
+  void setPhone(String phone) => _edit(state.copyWith(phone: _local(phone)), [
     AdField.phone,
     if (state.gaps[AdField.email] == AdGap.contactRequired) AdField.email,
   ]);
 
+  static String _local(String value) {
+    const arabicZero = 0x0660;
+    final digits = String.fromCharCodes([
+      for (final c in value.runes)
+        c >= arabicZero && c <= arabicZero + 9 ? 0x30 + c - arabicZero : c,
+    ]).replaceAll(RegExp(r'\D'), '');
+    for (final code in const ['00965', '965']) {
+      if (digits.length > adPhoneDigits && digits.startsWith(code)) {
+        return digits.substring(code.length);
+      }
+    }
+    return digits;
+  }
+
+  void removeImage() {
+    if (state.sending) return;
+    emit(
+      state.copyWith(
+        clearImage: true,
+        gaps: {...state.gaps}..remove(AdField.image),
+      ),
+    );
+  }
+
   void setImage(ImageUpload image) {
-    if (state.sending || state.type != AdType.banner) return;
+    if (state.sending) return;
     final gap = adImageGap(image);
     final gaps = {...state.gaps}..remove(AdField.image);
     emit(
@@ -86,6 +119,10 @@ class AdsCubit extends Cubit<AdsState> {
         branchId: state.branchId,
         requests: state.requests,
         historyIncomplete: state.historyIncomplete,
+        places: state.places,
+        contact: state.contact,
+        email: state.email,
+        phone: state.phone,
         formRevision: state.formRevision + 1,
       ),
     );
@@ -105,6 +142,7 @@ class AdsCubit extends Cubit<AdsState> {
       email: state.email,
       phone: state.phone,
       image: state.image,
+      places: state.places,
     );
     if (gaps.isNotEmpty) {
       emit(state.copyWith(gaps: gaps));
@@ -113,12 +151,12 @@ class AdsCubit extends Cubit<AdsState> {
     final load = _load;
     emit(state.copyWith(sending: true, gaps: const {}));
     final result = await _repository.requestAd(branchId, (
-      type: state.type!,
+      type: state.type,
       start: state.start!,
       weeks: state.weeks!,
       email: state.email.trim(),
       phone: state.phone.trim(),
-      image: state.type == AdType.banner ? state.image : null,
+      image: state.image,
     ));
     if (isClosed || _load != load) return const ConflictFailure();
     switch (result) {
@@ -132,8 +170,6 @@ class AdsCubit extends Cubit<AdsState> {
               ...state.requests.where((item) => item.id != value.id),
             ],
             clearImage: true,
-            email: '',
-            phone: '',
           ),
         );
         return null;
@@ -175,6 +211,8 @@ class AdsCubit extends Cubit<AdsState> {
             status: LoadStatus.ready,
             requests: value.requests,
             historyIncomplete: value.incomplete,
+            places: value.places,
+            contact: value.contact,
           ),
         );
       case Err(:final failure):

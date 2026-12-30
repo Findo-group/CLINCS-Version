@@ -304,8 +304,9 @@ void main() {
       source.renameClinic(const LocalizedName(ar: 'أ', en: 'A')),
       throwsA(isA<ApiException>().having((e) => e.statusCode, 'status', 409)),
     );
+    // Read again for the one retry, and again for the next load.
     await source.load();
-    expect(bootstraps, 2);
+    expect(bootstraps, 3);
   });
 }
 

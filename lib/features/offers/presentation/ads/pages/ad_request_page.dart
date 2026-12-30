@@ -20,7 +20,10 @@ import 'package:urclinic_clinic_app/features/offers/presentation/ads/widgets/ad_
 /// «اطلب إعلان» (canvas AdRequest, R50): the form, the other ways to
 /// ask, then «طلباتي».
 class AdRequestPage extends StatefulWidget {
-  const AdRequestPage({super.key});
+  const AdRequestPage({required this.branchLabel, super.key});
+
+  /// "[clinic] – [branch]" the request is for.
+  final String branchLabel;
 
   @override
   State<AdRequestPage> createState() => _AdRequestPageState();
@@ -38,6 +41,10 @@ class _AdRequestPageState extends State<AdRequestPage> {
   /// «طلب جديد» under a declined request: back to an empty form on top.
   void _again() {
     context.read<AdsCubit>().again();
+    _toTop();
+  }
+
+  void _toTop() {
     if (_scroll.hasClients) {
       _scroll.animateTo(
         0,
@@ -53,7 +60,10 @@ class _AdRequestPageState extends State<AdRequestPage> {
       title: 'ads_title'.tr(),
       subtitle: 'more_offers_title'.tr(),
     ),
-    body: BlocBuilder<AdsCubit, AdsState>(
+    body: BlocConsumer<AdsCubit, AdsState>(
+      // «انرسل الطلب» takes the form's place at the top of a long page.
+      listenWhen: (before, now) => !before.sent && now.sent,
+      listener: (context, _) => _toTop(),
       builder: (context, state) => switch (state.status) {
         LoadStatus.loading => const Padding(
           padding: EdgeInsets.all(AppSpacing.screenGutter),
@@ -74,10 +84,24 @@ class _AdRequestPageState extends State<AdRequestPage> {
           controller: _scroll,
           padding: const EdgeInsetsDirectional.fromSTEB(16, 18, 16, 24),
           children: [
+            Text(
+              'ads_intro'.tr(),
+              style: context.texts.body.copyWith(color: context.colors.inkSoft),
+            ),
+            const SizedBox(height: AppSpacing.s8),
+            Text(
+              'ads_branch'.tr(namedArgs: {'branch': widget.branchLabel}),
+              style: context.texts.title.copyWith(color: context.colors.navy),
+            ),
+            const SizedBox(height: AppSpacing.cardGap),
             if (state.sent)
               AdRequestSent(onAgain: _again)
             else
               AdRequestForm(key: ValueKey(state.formRevision), state: state),
+            if (!state.contact.isEmpty) ...[
+              const SizedBox(height: AppSpacing.cardGap),
+              AdContactCard(contact: state.contact),
+            ],
             const SizedBox(height: AppSpacing.cardGap),
             FormSection(
               title: 'ads_mine'.tr(),

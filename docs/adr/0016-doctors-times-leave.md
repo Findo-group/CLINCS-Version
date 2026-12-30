@@ -31,6 +31,14 @@ order: KB behaviour → SRS wording → canvas look and copy → plan tokens.
 | Feminine copy | Not drawn | Lines about a female doctor use the feminine form («عندها …», «الطبيبة في إجازة …») |
 | Toasts and confirmations | Not drawn | Developer copy, past tense, naming the thing («انضاف التخصص «…»», «انحذفت الإجازة»); certificates are numbered «الشهادة {n}» (D-044) |
 
+## Speciality cards follow the demo (2026-12-30)
+The owner asked for the demo's card. It replaces the «Specialities» row
+above, and the card parts of «Doctors in a speciality» and «Deleting a
+speciality»: every card opens on arrival; closing hides the doctors only; the
+header carries the count, «+ إضافة طبيب» and «×»; «×» with doctors inside
+shows the demo's line (as CM-DOC-02 asks), and an empty speciality still asks
+first; «شيل من التخصص» is hidden for a doctor's only speciality.
+
 ## Conflicts
 - **Copy Sunday:** one SRS row says «مع تأكيد»; the KB and the canvas copy
   at once. Built without asking (KB first).

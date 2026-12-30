@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:urclinic_clinic_app/app/router/app_routes.dart';
 import 'package:urclinic_clinic_app/app/shell/branch_scope.dart';
 import 'package:urclinic_clinic_app/app/shell/shell_header.dart';
+import 'package:urclinic_clinic_app/app/shell/shell_profile_page.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/app_toast.dart';
 import 'package:urclinic_clinic_app/core/di/service_locator.dart';
 import 'package:urclinic_clinic_app/core/time/clock.dart';
@@ -71,7 +72,13 @@ class ShellOffersPage extends StatelessWidget {
         context,
         context.watch<BranchCubit>().state,
       ),
-      top: branchBar,
+      top: Column(
+        children: [
+          branchBar,
+          // The branch bar above may differ from the header's.
+          const ShellStatusBar(root: AppRoutes.more),
+        ],
+      ),
       onNew: () => open(null),
       onEdit: open,
       onRequestAd: () => context.push(
@@ -96,14 +103,10 @@ class ShellOfferFormPage extends StatelessWidget {
       sl<OfferRepository>(),
       branchId: args.branchId,
       offer: args.offer,
+      today: dateOnly(sl<Clock>().now()),
     ),
     child: OfferFormPage(
       catalogue: args.catalogue,
-      // The branch the offer is for, not the header's.
-      branchLabel: ShellHeader.labelOf(
-        context,
-        context.watch<BranchCubit>().state.copyWith(selectedId: args.branchId),
-      ),
       today: dateOnly(sl<Clock>().now()),
     ),
   );
@@ -127,7 +130,13 @@ class ShellAdRequestPage extends StatelessWidget {
         if (branchId != null) unawaited(cubit.load(branchId));
         return cubit;
       },
-      child: const AdRequestPage(),
+      child: AdRequestPage(
+        // The branch the ad is for, not the header's.
+        branchLabel: ShellHeader.labelOf(
+          context,
+          context.watch<BranchCubit>().state.copyWith(selectedId: branchId),
+        ),
+      ),
     );
   }
 }

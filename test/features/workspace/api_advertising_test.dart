@@ -41,8 +41,8 @@ void main() {
                   'start': '2026-12-07',
                   'duration': 2,
                   'status': 'booked',
-                  'bookedFrom': '2026-12-08',
-                  'bookedTo': '2026-12-21',
+                  // As the server sends it (seen 2026-12-30).
+                  'booked': {'from': '2026-12-08', 'to': '2026-12-21'},
                 },
             ]),
           );

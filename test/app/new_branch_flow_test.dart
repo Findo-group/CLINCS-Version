@@ -14,6 +14,7 @@ import 'package:urclinic_clinic_app/features/branches/domain/entities/branch.dar
 import 'package:urclinic_clinic_app/features/branches/presentation/cubit/branch_cubit.dart';
 import 'package:urclinic_clinic_app/features/doctors/presentation/doctor_form/pages/doctor_form_page.dart';
 import 'package:urclinic_clinic_app/features/doctors/presentation/doctors/pages/doctors_page.dart';
+import 'package:urclinic_clinic_app/features/doctors/presentation/doctors/widgets/speciality_card.dart';
 import 'package:urclinic_clinic_app/features/doctors/presentation/times/pages/times_page.dart';
 import 'package:urclinic_clinic_app/features/new_branch/presentation/pages/new_branch_page.dart';
 
@@ -234,7 +235,13 @@ void main() {
     await type(tester, 'الاسم بالعربي', 'أسنان');
     await type(tester, 'الاسم بالإنجليزي', 'Dentistry');
     await tap(tester, find.text('إضافة'));
-    await tap(tester, find.text('+ إضافة طبيب هني'));
+    await tap(
+      tester,
+      find.descendant(
+        of: find.byType(SpecialityCard),
+        matching: find.text('+ إضافة طبيب'),
+      ),
+    );
     await tap(tester, find.text('طبيب جديد'));
     expect(find.byType(DoctorFormPage), findsOneWidget);
     await type(tester, 'الاسم الكامل (عربي)', 'سالم');
@@ -256,9 +263,10 @@ void main() {
     await tap(tester, find.text('كمّل'));
     expect(find.byType(TimesPage), findsOneWidget);
     await tap(tester, find.bySemanticsLabel('يداوم الأحد'));
-    await tap(tester, find.text('+ إضافة وقت').first);
-    await tap(tester, find.bySemanticsLabel('٤:٠٠ مساءً'));
-    await tap(tester, find.text('إضافة ٤:٠٠ مساءً'));
+    // Turning the day on opens its editor.
+    await tap(tester, find.text('اختار الوقت'));
+    await tap(tester, find.text('٤:٠٠ مساءً'));
+    await tap(tester, find.text('إضافة'));
     await tap(tester, find.bySemanticsLabel('رجوع'));
 
     expect(find.byType(NewBranchPage), findsOneWidget);

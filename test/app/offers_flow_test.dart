@@ -110,10 +110,22 @@ void main() {
     expect(find.text('٢٠٪'), findsOneWidget);
     expect(find.text('فعّال'), findsOneWidget);
     expect(find.text('انحجز فيه موعدين'), findsOneWidget);
-    expect(find.text('يبدأ بعدين'), findsOneWidget);
-    expect(find.text('ما انحجز فيه للحين'), findsOneWidget);
+    expect(find.text('يبدأ لاحقاً'), findsOneWidget);
     await reveal(tester, find.text('منتهي'));
     expect(find.text('انحجز فيه ٤ مواعيد'), findsOneWidget);
+  });
+
+  testWidgets('deleting asks first', (tester) async {
+    await start(tester);
+    await tap(tester, find.text('حذف').first);
+    expect(find.text('حذف العرض؟'), findsOneWidget);
+    await tester.tap(find.text('تراجع'));
+    await tester.pumpAndSettle();
+    expect(find.text('تبييض'), findsOneWidget);
+    await tap(tester, find.text('حذف').first);
+    await tester.tap(find.text('حذف').last);
+    await tester.pumpAndSettle();
+    expect(find.text('تبييض'), findsNothing);
   });
 
   testWidgets('pausing marks the branch changed', (tester) async {
@@ -128,27 +140,32 @@ void main() {
     await start(tester);
     await tap(tester, find.text('+ عرض جديد'));
     expect(find.byType(OfferFormPage), findsOneWidget);
-    await tap(tester, find.text('حفظ العرض'));
-    expect(find.text('ما ينحفظ: في خانات ناقصة أو غلط.'), findsOneWidget);
-    expect(find.text('اكتب نسبة من ١ لين ١٠٠.'), findsOneWidget);
+    await tap(tester, find.text('حفظ'));
+    expect(find.text('هالخانة مطلوبة'), findsWidgets);
 
     await type(tester, 'نسبة الخصم', '25');
     await tap(tester, find.text('التخصص').last);
     await tap(tester, find.text('طب الأسنان التجميلي').last);
     await tap(tester, find.text('فينير'));
-    await tap(tester, find.text('من').last);
-    await day(tester, '١٠');
+    // «من» is today already.
     await tap(tester, find.text('إلى').last);
-    await day(tester, '١٠');
-    expect(find.text('تاريخ النهاية لازم يكون بعد البداية.'), findsOneWidget);
+    await day(tester, '٦');
+    expect(
+      find.text('تاريخ النهاية لازم يكون بعد تاريخ البداية.'),
+      findsWidgets,
+    );
     await tap(tester, find.text('إلى').last);
     await day(tester, '٢٠');
 
-    await reveal(tester, find.text('خصم ٢٥٪'));
-    expect(find.text('عيادة النور للأسنان – حولي'), findsWidgets);
-    await tap(tester, find.text('حفظ العرض'));
+    await reveal(tester, find.text('خصم ٢٥٪ على فينير'));
+    // The department is the title of the preview card too.
+    expect(find.text('طب الأسنان التجميلي'), findsWidgets);
+    await tap(tester, find.text('حفظ'));
     expect(find.byType(OffersPage), findsOneWidget);
-    expect(find.text('انحفظ العرض'), findsOneWidget);
+    expect(
+      find.text('انحفظ العرض. يطلع للمرضى بعد «حدّث وانشر».'),
+      findsOneWidget,
+    );
     expect(find.text('٢٥٪'), findsOneWidget);
   });
 
@@ -160,7 +177,7 @@ void main() {
     expect(field('نص العرض'), findsOneWidget);
     expect(find.text('الخدمات'), findsNothing);
     await type(tester, 'نص العرض', 'خ' * 61);
-    await tap(tester, find.text('حفظ العرض'));
+    await tap(tester, find.text('حفظ'));
     expect(find.text('نص العرض لين ٦٠ حرف.'), findsOneWidget);
   });
 
@@ -173,26 +190,31 @@ void main() {
       find.textContaining('رسالة الإدارة:', findRichText: true),
     );
     expect(find.text('الفترة المحجوزة: ٣ – ٩ نوفمبر'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('إرسال الطلب'),
+      -200,
+      scrollable: find
+          .descendant(of: page(), matching: find.byType(Scrollable))
+          .first,
+    );
 
-    await tap(tester, find.text('أرسل الطلب'));
-    expect(find.text('اختار نوع الإعلان.'), findsOneWidget);
+    await tap(tester, find.text('إرسال الطلب'));
+    expect(find.text('اختار تاريخ البداية.'), findsOneWidget);
 
-    await tap(tester, find.text('بنر').first);
-    await tap(tester, find.text('يبدأ من').last);
-    await day(tester, '٧');
-    await tap(tester, find.text('عدد الأسابيع').last);
-    await tap(tester, find.text('أسبوعين').last);
+    await tap(
+      tester,
+      find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.label == 'الاثنين ٧ ديسمبر',
+      ),
+    );
+    await tap(tester, find.text('أسبوعين'));
     expect(
-      find.text('الفترة: الاثنين ٧ – الأحد ٢٠ ديسمبر (١٤ يوم)'),
+      find.text('الفترة: من ٧ ديسمبر إلى ٢٠ ديسمبر (أسبوعين) · بنر'),
       findsOneWidget,
     );
-    await tap(tester, find.text('أرسل الطلب'));
-    expect(find.text('اختر صورة البنر.'), findsOneWidget);
-    await tap(tester, find.text('الأكثر بحثًا').first);
-    await type(tester, 'رقم الهاتف للتواصل', '50001234');
-    await tap(tester, find.text('أرسل الطلب'));
+    await type(tester, 'رقم التلفون للتواصل', '50001234');
+    await tap(tester, find.text('إرسال الطلب'));
     expect(find.text('انرسل الطلب للإدارة'), findsOneWidget);
-    expect(find.text('جديد'), findsNWidgets(2));
   });
 
   testLayouts('the offers pages fit', (tester, layout) async {
@@ -200,12 +222,12 @@ void main() {
     expect(tester.takeException(), isNull);
     final ar = layout.locale.languageCode == 'ar';
     await tap(tester, find.text(ar ? '+ عرض جديد' : '+ New offer'));
-    await tap(tester, find.text(ar ? 'حفظ العرض' : 'Save offer'));
+    await tap(tester, find.text(ar ? 'حفظ' : 'Save'));
     expect(tester.takeException(), isNull);
     await tester.tap(find.bySemanticsLabel(RegExp(r'^(رجوع|Back)$')).last);
     await tester.pumpAndSettle();
     await tap(tester, find.text(ar ? 'اطلب إعلان' : 'Request an ad'));
-    await tap(tester, find.text(ar ? 'أرسل الطلب' : 'Send request'));
+    await tap(tester, find.text(ar ? 'إرسال الطلب' : 'Send request'));
     expect(tester.takeException(), isNull);
   });
 }

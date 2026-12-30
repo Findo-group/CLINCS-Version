@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:urclinic_clinic_app/core/error/failure.dart';
+import 'package:urclinic_clinic_app/core/media/image_size.dart';
 import 'package:urclinic_clinic_app/core/media/image_upload.dart';
 import 'package:urclinic_clinic_app/core/result/result.dart';
 import 'package:urclinic_clinic_app/core/state/load_status.dart';
@@ -21,10 +22,16 @@ typedef CreateDraftBranch =
 /// the form is edited here and saved by «حفظ» as a draft. One per
 /// session, so a refused «حدّث وانشر» can list what is missing.
 class ProfileCubit extends Cubit<ProfileState> {
-  ProfileCubit(this._profiles, this._catalogue) : super(const ProfileState());
+  ProfileCubit(
+    this._profiles,
+    this._catalogue, {
+    ReadImageSize readSize = readImageSize,
+  }) : _readSize = readSize,
+       super(const ProfileState());
 
   final ProfileRepository _profiles;
   final CatalogueRepository _catalogue;
+  final ReadImageSize _readSize;
   ({String id, BranchProfile details})? _createdDraft;
 
   /// [requireHours] is false for a new branch the clinic is still
@@ -171,13 +178,28 @@ class ProfileCubit extends Cubit<ProfileState> {
     if (state.saving || state.mediaBusy) {
       return const Err(ConflictFailure());
     }
-    emit(state.copyWith(uploadingPhoto: kind));
-    final result = await _profiles.uploadPhoto(branchId, kind, image);
-    if (isClosed ||
-        state.branchId != branchId ||
-        state.uploadingPhoto != kind) {
-      return const Ok(false);
+    emit(state.copyWith(uploadingPhoto: kind, clearRejected: true));
+    bool left() =>
+        isClosed || state.branchId != branchId || state.uploadingPhoto != kind;
+    final size = await _readSize(image.bytes);
+    if (left()) return const Ok(false);
+    // A picture of the wrong shape is never sent.
+    if (size == null) {
+      emit(state.copyWith(clearUpload: true));
+      return const Err(ValidationFailure(code: ProfileGap.photoUnreadable));
     }
+    if (!fitsPhotoShape(kind, width: size.width, height: size.height)) {
+      emit(state.copyWith(clearUpload: true, rejectedPhoto: kind));
+      return Err(
+        ValidationFailure(
+          code: kind == ProfilePhotoKind.logo
+              ? ProfileGap.logoDimensions
+              : ProfileGap.photoRatio,
+        ),
+      );
+    }
+    final result = await _profiles.uploadPhoto(branchId, kind, image);
+    if (left()) return const Ok(false);
     if (result case Err(:final failure)) {
       emit(state.copyWith(clearUpload: true));
       return Err(failure);

@@ -67,3 +67,11 @@ carries `approval {remaining, last}`. ASSUMPTION(api): all of this
 on both and arrives as an «أخرى» notification (not mocked).
 
 Unknown branch: 404 `branch_not_found`.
+
+## Reading requests from `/bootstrap`
+
+`requests.{freeze,unfreeze,delete,restore}` is read as
+`{status: pending|rejected, sentOn}` — ASSUMPTION(api), Q-16; no sample of the
+record is in the repo. In `deletion_approved` a pending `restore` means the
+clinic asked to call the delete off, sent with `POST
+/branches/{id}/requests/restore` (owner, 2026-12-30).

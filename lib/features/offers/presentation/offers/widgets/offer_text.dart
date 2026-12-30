@@ -47,10 +47,10 @@ String serviceNames(
   BuildContext context,
   Speciality? speciality,
   List<String> serviceIds,
-) => AppFormat.of(context).list([
+) => [
   for (final s in speciality?.services ?? const <Service>[])
     if (serviceIds.contains(s.id)) localName(context, s.name),
-]);
+].join('offers_and'.tr());
 
 ({String label, StatusTone tone}) offerStatus(OfferStatus status) =>
     switch (status) {
@@ -60,11 +60,15 @@ String serviceNames(
       ),
       OfferStatus.later => (
         label: 'offers_status_later'.tr(),
-        tone: StatusTone.info,
+        tone: StatusTone.warning,
       ),
       OfferStatus.paused => (
         label: 'offers_status_paused'.tr(),
-        tone: StatusTone.warning,
+        tone: StatusTone.neutral,
+      ),
+      OfferStatus.stopped => (
+        label: 'offers_status_stopped'.tr(),
+        tone: StatusTone.danger,
       ),
       OfferStatus.expired => (
         label: 'offers_status_expired'.tr(),

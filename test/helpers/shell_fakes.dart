@@ -1,6 +1,7 @@
 import 'package:urclinic_clinic_app/core/connectivity/connectivity_cubit.dart';
 import 'package:urclinic_clinic_app/core/connectivity/connectivity_monitor.dart';
 import 'package:urclinic_clinic_app/core/di/service_locator.dart';
+import 'package:urclinic_clinic_app/core/media/image_size.dart';
 import 'package:urclinic_clinic_app/core/time/clock.dart';
 import 'package:urclinic_clinic_app/features/all_appointments/presentation/cubit/all_appointments_cubit.dart';
 import 'package:urclinic_clinic_app/features/appointments/data/datasources/fake_appointment_data_source.dart';
@@ -142,7 +143,13 @@ void registerShellFakes({
     ..registerLazySingleton<ProfileRepository>(
       () => ProfileRepositoryImpl(sl<FakeAppointmentDataSource>()),
     )
-    ..registerLazySingleton<ProfileCubit>(() => ProfileCubit(sl(), sl()))
+    ..registerLazySingleton<ReadImageSize>(
+      () =>
+          (_) async => (width: 512, height: 512),
+    )
+    ..registerLazySingleton<ProfileCubit>(
+      () => ProfileCubit(sl(), sl(), readSize: sl()),
+    )
     // The auth repository comes from the test that needs a password.
     ..registerFactory<SettingsCubit>(() => SettingsCubit(sl()))
     ..registerFactory<NewBranchCubit>(() => NewBranchCubit(sl()))

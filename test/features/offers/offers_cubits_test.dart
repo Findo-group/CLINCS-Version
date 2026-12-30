@@ -88,6 +88,27 @@ void main() {
     });
   });
 
+  test('the admin stop wins over the clinic pause', () {
+    final stopped = Offer(
+      id: 'o',
+      percent: 10,
+      from: today,
+      to: DateTime(2026, 12, 9),
+      paused: true,
+      adminReason: 'x',
+    );
+    expect(stopped.statusOn(today), OfferStatus.stopped);
+  });
+
+  test('a new offer starts today; a later start clears the end', () {
+    final form = OfferFormCubit(offers, branchId: 'hawalli', today: today);
+    expect(form.state.from, today);
+    form
+      ..setTo(DateTime(2026, 12, 10))
+      ..setFrom(DateTime(2026, 12, 10));
+    expect(form.state.to, isNull);
+  });
+
   group('offerGaps', () {
     Map<String, String> gaps({
       int? percent = 20,
@@ -247,7 +268,8 @@ void main() {
 
     test('a request needs a type, a start and weeks', () async {
       expect(await cubit.send(), isA<ValidationFailure>());
-      expect(cubit.state.gaps[AdField.type], AdGap.required);
+      expect(cubit.state.gaps[AdField.start], AdGap.required);
+      expect(cubit.state.gaps[AdField.email], AdGap.contactRequired);
     });
 
     test('a request starts tomorrow or later and goes in as new', () async {
@@ -269,8 +291,32 @@ void main() {
       expect(cubit.state.requests.first.days, 14);
       cubit.again();
       expect(cubit.state.sent, isFalse);
-      expect(cubit.state.type, isNull);
+      expect(cubit.state.type, AdType.banner);
+      expect(cubit.state.start, isNull);
+      expect(cubit.state.email, 'clinic@example.test');
       expect(cubit.state.requests, hasLength(4));
+    });
+
+    test('a period with every place booked is not sent', () async {
+      cubit
+        ..setStart(DateTime(2026, 12, 21))
+        ..setEmail('clinic@example.test');
+      expect(cubit.state.weeks, 1);
+      expect(cubit.state.blocked, isTrue);
+      expect(await cubit.send(), isA<ValidationFailure>());
+      expect(cubit.state.gaps[AdField.start], AdGap.taken);
+      cubit.setType(AdType.mostSearched);
+      expect(cubit.state.start, isNull);
+    });
+
+    test('the phone is eight digits without the country code', () async {
+      cubit.setPhone('+٩٦٥ ٥٠٠٠ ١٢٣٤');
+      expect(cubit.state.phone, '50001234');
+      cubit
+        ..setPhone('5000')
+        ..setStart(cubit.tomorrow);
+      await cubit.send();
+      expect(cubit.state.gaps[AdField.phone], AdGap.invalid);
     });
 
     test('the server refuses today', () async {

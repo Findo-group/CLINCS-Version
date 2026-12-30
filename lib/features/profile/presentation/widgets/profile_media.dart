@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:urclinic_clinic_app/core/design_system/app_spacing.dart';
@@ -126,6 +128,7 @@ class PhotosSection extends StatelessWidget {
     required this.mediaDisabled,
     required this.uploadingPhoto,
     required this.previewPending,
+    this.rejectedPhoto,
     this.logoMissing = false,
     super.key,
   });
@@ -139,6 +142,7 @@ class PhotosSection extends StatelessWidget {
   final bool mediaDisabled;
   final ProfilePhotoKind? uploadingPhoto;
   final bool previewPending;
+  final ProfilePhotoKind? rejectedPhoto;
 
   /// Publishing was refused for want of a logo: mark it in red.
   final bool logoMissing;
@@ -157,7 +161,10 @@ class PhotosSection extends StatelessWidget {
           subtitle: 'profile_logo_sub'.tr(),
           required: true,
           image: logo,
-          error: logoMissing,
+          error: logoMissing || rejectedPhoto == ProfilePhotoKind.logo,
+          rejection: rejectedPhoto == ProfilePhotoKind.logo
+              ? 'profile_logo_invalid_dimensions'.tr()
+              : null,
           thumbnailUrl: _imageUrl(logo),
           onChange: () => onPickPhoto(ProfilePhotoKind.logo),
           changeDisabled: mediaDisabled,
@@ -170,6 +177,11 @@ class PhotosSection extends StatelessWidget {
           title: 'profile_branch_image'.tr(),
           subtitle: 'profile_branch_image_sub'.tr(),
           image: branchImage,
+          wide: true,
+          error: rejectedPhoto == ProfilePhotoKind.branch,
+          rejection: rejectedPhoto == ProfilePhotoKind.branch
+              ? 'profile_photo_ratio_error'.tr()
+              : null,
           thumbnailUrl: _imageUrl(branchImage),
           onChange: () => onPickPhoto(ProfilePhotoKind.branch),
           changeDisabled: mediaDisabled,
@@ -226,6 +238,8 @@ class PhotosSection extends StatelessWidget {
                 onPressed: () => onPickPhoto(ProfilePhotoKind.gallery),
               ),
             ),
+            if (rejectedPhoto == ProfilePhotoKind.gallery)
+              FieldError('profile_photo_ratio_error'.tr()),
             if (previewPending)
               AppButton(
                 label: 'profile_refresh_photos'.tr(),
@@ -266,6 +280,8 @@ class _MediaRow extends StatelessWidget {
     this.changeDisabled = false,
     this.changeLabel,
     this.thumbnailUrl,
+    this.wide = false,
+    this.rejection,
   });
 
   final String title;
@@ -279,61 +295,80 @@ class _MediaRow extends StatelessWidget {
   final String? changeLabel;
   final String? thumbnailUrl;
 
+  /// A 2:1 picture, across the card above its text.
+  final bool wide;
+
+  /// Why the picture just picked was not sent.
+  final String? rejection;
+
+  Widget _tile(double height, [double? width]) => ImageTile(
+    size: height,
+    width: width,
+    empty: image == null,
+    error: error,
+    imageUrl: thumbnailUrl,
+  );
+
   @override
-  Widget build(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    spacing: AppSpacing.s12,
-    children: [
-      ImageTile(
-        size: 64,
-        empty: image == null,
-        error: error,
-        imageUrl: thumbnailUrl,
-      ),
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: AppSpacing.s6,
+  Widget build(BuildContext context) => wide
+      ? Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.s8,
           children: [
-            FieldLabel(label: title, required: required, optional: !required),
-            Text(
-              subtitle,
-              style: context.texts.caption.copyWith(
-                color: context.colors.inkSoft,
-              ),
+            LayoutBuilder(
+              builder: (context, box) => _tile(box.maxWidth / 2, box.maxWidth),
             ),
-            Wrap(
-              spacing: AppSpacing.s8,
-              runSpacing: AppSpacing.s6,
-              children: [
-                AppButton(
-                  label: changeLabel ?? 'profile_change'.tr(),
-                  variant: AppButtonVariant.neutral,
-                  size: AppButtonSize.small,
-                  expand: false,
-                  disabledReason: onChange == null
-                      ? 'profile_upload_unavailable'.tr()
-                      : changeDisabled
-                      ? 'profile_busy'.tr()
-                      : null,
-                  showDisabledReason: false,
-                  onPressed: onChange ?? () {},
-                ),
-                if (onDelete case final delete?)
-                  AppButton(
-                    label: 'profile_delete'.tr(),
-                    variant: AppButtonVariant.destructiveSoft,
-                    size: AppButtonSize.small,
-                    expand: false,
-                    disabledReason: changeDisabled ? 'profile_busy'.tr() : null,
-                    showDisabledReason: false,
-                    onPressed: delete,
-                  ),
-              ],
-            ),
+            _details(context),
           ],
-        ),
+        )
+      : Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: AppSpacing.s12,
+          children: [
+            _tile(64),
+            Expanded(child: _details(context)),
+          ],
+        );
+
+  Widget _details(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: AppSpacing.s6,
+    children: [
+      FieldLabel(label: title, required: required, optional: !required),
+      Text(
+        subtitle,
+        style: context.texts.caption.copyWith(color: context.colors.inkSoft),
       ),
+      Wrap(
+        spacing: AppSpacing.s8,
+        runSpacing: AppSpacing.s6,
+        children: [
+          AppButton(
+            label: changeLabel ?? 'profile_change'.tr(),
+            variant: AppButtonVariant.neutral,
+            size: AppButtonSize.small,
+            expand: false,
+            disabledReason: onChange == null
+                ? 'profile_upload_unavailable'.tr()
+                : changeDisabled
+                ? 'profile_busy'.tr()
+                : null,
+            showDisabledReason: false,
+            onPressed: onChange ?? () {},
+          ),
+          if (onDelete case final delete?)
+            AppButton(
+              label: 'profile_delete'.tr(),
+              variant: AppButtonVariant.destructiveSoft,
+              size: AppButtonSize.small,
+              expand: false,
+              disabledReason: changeDisabled ? 'profile_busy'.tr() : null,
+              showDisabledReason: false,
+              onPressed: delete,
+            ),
+        ],
+      ),
+      if (rejection case final message?) FieldError(message),
     ],
   );
 }
@@ -372,7 +407,7 @@ class _GalleryRow extends StatelessWidget {
     return Row(
       spacing: AppSpacing.s8,
       children: [
-        ImageTile(size: 48, width: 72, imageUrl: thumbnailUrl),
+        ImageTile(size: 44, width: 88, imageUrl: thumbnailUrl),
         Expanded(
           child: Text(
             number,
@@ -428,7 +463,7 @@ class ImageTile extends StatelessWidget {
     final colors = context.colors;
     final placeholder = Icon(
       icon,
-      size: size * 0.42,
+      size: math.min(size * 0.42, 32),
       color: empty ? colors.muted : colors.navy,
     );
     return ExcludeSemantics(

@@ -18,10 +18,10 @@ import 'package:urclinic_clinic_app/features/appointments/domain/entities/appoin
 import 'package:urclinic_clinic_app/features/appointments/domain/entities/catalogue.dart';
 import 'package:urclinic_clinic_app/features/doctors/presentation/shared/widgets/doctor_parts.dart';
 import 'package:urclinic_clinic_app/features/doctors/presentation/shared/widgets/doctor_text.dart';
-import 'package:urclinic_clinic_app/features/doctors/presentation/shared/widgets/week_editor.dart';
 import 'package:urclinic_clinic_app/features/doctors/presentation/times/cubit/times_cubit.dart';
 import 'package:urclinic_clinic_app/features/doctors/presentation/times/cubit/times_state.dart';
 import 'package:urclinic_clinic_app/features/doctors/presentation/times/widgets/leave_sheet.dart';
+import 'package:urclinic_clinic_app/features/doctors/presentation/times/widgets/week_plan_editor.dart';
 
 /// «أوقات المواعيد» (canvas Times, R21, R22): pick a doctor, then edit
 /// their weekly starts and their leave.
@@ -98,10 +98,11 @@ class _Ready extends StatelessWidget {
             title: 'times_week'.tr(),
             spacing: AppSpacing.s8,
             children: [
-              WeekEditor(
+              WeekPlanEditor(
+                // An open editor never carries over to another doctor.
+                key: ValueKey((state.branchId, doctor.id)),
                 week: state.week,
-                edits: cubit,
-                doctorName: localName(context, doctor.name),
+                cubit: cubit,
                 onCopied: () =>
                     AppToast.show(context, message: 'times_copied'.tr()),
               ),
@@ -112,7 +113,7 @@ class _Ready extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsetsDirectional.only(top: AppSpacing.s8),
                   child: Text(
-                    'times_week_note'.tr(),
+                    '${'times_week_note'.tr()}\n${'times_capacity_note'.tr()}',
                     style: texts.caption.copyWith(color: colors.inkSoft),
                   ),
                 ),

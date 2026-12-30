@@ -19,6 +19,8 @@ Current state only. Update it in the same commit as the change.
 
 **Doctor profile:** A selected photo is uploaded after saving the doctor and weekly hours. A failed photo can be retried against the saved doctor ID. Bootstrap supplies the saved photo URL.
 
+**Settings requests:** `/bootstrap`'s `requests` and `deletion_approved` are read. The visits left and the last one come from the branch's confirmed appointments still to come. An approved delete is called off with `POST /branches/{id}/requests/restore` (owner, 2026-12-30). The record shape `{status, sentOn}` is assumed (Q-16). Not built: signing in to a deleted account, which the contract allows.
+
 **Settings:** Password changes use the signed-in account revision from `/me`. The form handles the contract's length, wrong current passwords, and a stale revision. The current credential stays in use.
 
 **Settings email:** The email form requires the current password and updates the app session from the returned account. Settings sections live in presentation widgets. The Settings Cubit owns form validation and request state.
@@ -61,7 +63,7 @@ green, goldens for the components. Met (goldens exist since ADR 0009).
 | More, Patients, All appointments | mock | Built (ADR 0015) |
 | Specialities, doctors, times, leave | mock | Built (ADR 0016) |
 | Clinic profile, publishing, offers, ad requests | connected (profile) | Built (ADR 0017); «ملف العيادة» reads `/bootstrap` and saves the profile, insurers, removed pictures and the gallery order (docs/api/profile.md); offers and ad requests are mock |
-| Settings, new branch, branch requests | mock | Built (ADR 0018) |
+| Settings, new branch, branch requests | connected | Built (ADR 0018); «الإعدادات» follows the demo |
 | Offline bar, English copy review table | mock | Built (ADR 0019) |
 
 Data column: `mock` → `connected` → `confirmed` (endpoint confirmed by the backend).
@@ -163,5 +165,8 @@ Data column: `mock` → `connected` → `confirmed` (endpoint confirmed by the b
 | D-100 | Schedule: a start with several bookings shows one tile per start, not one per booking as the demo does | Not changed in this pass; the capacity word «متاح N» shows the room left | Owner asks for it |
 | D-101 | «المزيد» inner pages choose their own branch (ADR 0022); the page keeps its own cubits and the choice is dropped when it closes | Owner request, as in the demo | Owner decides otherwise |
 | D-102 | «الحضور» and «كل المواعيد» opened from Today's counters also show the bar (one route for both entries) | Same page, same behaviour | Owner asks for it only under «المزيد» |
+| D-103 | Times page: a booked time keeps its time and cannot be deleted, but its number of bookings can change (the demo also moves and deletes it) | SRS booked times (ADR 0016); the server refuses a number below the bookings held (`409 booked_time`, Q-25, not tried on the live server) | Backend says what it does with a moved or deleted booked time and the owner asks for it |
+| D-104 | Times page: starts and «+ إضافة وقت» are 44 high (demo 32); the doctor form keeps its chips and time sheet, without the number of bookings | Tap target rule (44); owner asked for the times page only | Owner asks for the same editor in the doctor form |
 | D-103 | All appointments has no «مواعيد انحجزت جديد» card and no «اليوم» button; the demo's «ما في أطباء بهالتخصص.» cannot show, as the filter lists only specialities a doctor has | Owner keeps the app (ADR 0023) | Owner asks |
 | D-104 | The line after «تراجع» in the appointment sheet is developer copy | The demo shows none | Designer supplies copy |
+| D-105 | Speciality cards follow the demo (2026-12-30): all open, «×» in the header, no «كمان في» line and no «هذا تخصصه الوحيد» note. Kept against the demo: a confirmation before deleting an empty speciality, and 44 high buttons | Owner request (screenshot); deleting cannot be undone; tap target rule | Owner decides otherwise |

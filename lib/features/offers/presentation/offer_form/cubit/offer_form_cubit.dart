@@ -7,22 +7,27 @@ import 'package:urclinic_clinic_app/features/offers/presentation/offer_form/cubi
 
 /// «عرض جديد» or editing one (canvas OfferForm, R31, R32).
 class OfferFormCubit extends Cubit<OfferFormState> {
-  OfferFormCubit(this._repository, {required this.branchId, Offer? offer})
-    : super(
-        offer == null
-            ? const OfferFormState()
-            : OfferFormState(
-                offerId: offer.id,
-                percent: '${offer.percent}',
-                other: offer.isOther,
-                specialityId: offer.specialityId,
-                serviceIds: offer.serviceIds,
-                text: offer.text ?? '',
-                from: offer.from,
-                to: offer.to,
-                paused: offer.paused,
-              ),
-      );
+  /// A new offer starts [today], as the demo.
+  OfferFormCubit(
+    this._repository, {
+    required this.branchId,
+    Offer? offer,
+    DateTime? today,
+  }) : super(
+         offer == null
+             ? OfferFormState(from: today)
+             : OfferFormState(
+                 offerId: offer.id,
+                 percent: '${offer.percent}',
+                 other: offer.isOther,
+                 specialityId: offer.specialityId,
+                 serviceIds: offer.serviceIds,
+                 text: offer.text ?? '',
+                 from: offer.from,
+                 to: offer.to,
+                 paused: offer.paused,
+               ),
+       );
 
   final OfferRepository _repository;
   final String branchId;
@@ -58,7 +63,11 @@ class OfferFormCubit extends Cubit<OfferFormState> {
 
   void setText(String value) => emit(state.copyWith(text: value));
 
-  void setFrom(DateTime date) => emit(state.copyWith(from: date));
+  /// An end that no longer follows the start is chosen again.
+  void setFrom(DateTime date) {
+    final to = state.to;
+    emit(state.copyWith(from: date, clearTo: to != null && !to.isAfter(date)));
+  }
 
   void setTo(DateTime date) => emit(state.copyWith(to: date));
 

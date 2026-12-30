@@ -2,11 +2,10 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:urclinic_clinic_app/core/design_system/app_spacing.dart';
 import 'package:urclinic_clinic_app/core/design_system/app_theme_context.dart';
-import 'package:urclinic_clinic_app/core/design_system/icons/app_icons.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/app_button.dart';
+import 'package:urclinic_clinic_app/core/text/app_format.dart';
 import 'package:urclinic_clinic_app/features/offers/presentation/offer_form/cubit/offer_form_state.dart';
 import 'package:urclinic_clinic_app/features/offers/presentation/offers/widgets/offer_text.dart';
-import 'package:urclinic_clinic_app/features/profile/presentation/widgets/profile_media.dart';
 
 class OfferFormCard extends StatelessWidget {
   const OfferFormCard({super.key, required this.children});
@@ -30,75 +29,59 @@ class OfferFormCard extends StatelessWidget {
   );
 }
 
-/// «كذا يشوفه المريض»: the clinic's logo and name, the offer's services
-/// or text, and «خصم ٢٠٪».
+/// «كذا يطلع في برنامج المرضى»: «خصم ٢٠٪ على …» and until when.
 class OfferFormPreview extends StatelessWidget {
   const OfferFormPreview({
     super.key,
-    required this.branchLabel,
-    required this.title,
+    required this.department,
+    required this.name,
     required this.percent,
+    required this.until,
   });
 
-  final String branchLabel;
-  final String title;
+  /// The speciality, as the card's title; none for «أخرى».
+  final String? department;
+  final String name;
   final int? percent;
+  final DateTime? until;
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final texts = context.texts;
-    final p = percent;
+    final end = until;
     return DecoratedBox(
       decoration: BoxDecoration(
-        border: Border.all(color: colors.line),
+        color: context.colors.primarySoft,
         borderRadius: BorderRadius.circular(AppRadius.control),
       ),
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.s12),
-        child: Row(
-          spacing: AppSpacing.s10,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.s2,
           children: [
-            const ImageTile(size: 44, icon: AppIcons.clinic),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: AppSpacing.s2,
-                children: [
-                  Text(
-                    branchLabel,
-                    style: texts.body.copyWith(fontWeight: FontWeight.w600),
-                  ),
-                  if (title.isNotEmpty)
-                    Text(
-                      title,
-                      style: texts.caption.copyWith(color: colors.inkSoft),
-                    ),
-                ],
+            if (department case final title?)
+              Text(
+                title,
+                style: texts.title.copyWith(color: context.colors.navy),
               ),
+            Text(
+              'offers_preview_title'.tr(
+                namedArgs: {
+                  'percent': percentLabel(context, percent ?? 0),
+                  'name': name,
+                },
+              ),
+              style: texts.body.copyWith(fontWeight: FontWeight.w600),
             ),
-            if (p != null && p >= 1 && p <= 100)
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: colors.successSoft,
-                  borderRadius: BorderRadius.circular(AppRadius.badge),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.s8,
-                    vertical: AppSpacing.s2,
-                  ),
-                  child: Text(
-                    'offers_preview_off'.tr(
-                      namedArgs: {'percent': percentLabel(context, p)},
-                    ),
-                    style: texts.label.copyWith(
-                      color: colors.success,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
+            Text(
+              'offers_preview_until'.tr(
+                namedArgs: {
+                  'date': end == null ? '—' : AppFormat.of(context).date(end),
+                },
               ),
+              style: texts.caption.copyWith(color: context.colors.inkSoft),
+            ),
           ],
         ),
       ),
@@ -127,21 +110,17 @@ class OfferFormFooter extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: AppSpacing.s6,
           children: [
-            if (state.showErrors && state.hasFieldErrors)
-              Semantics(
-                liveRegion: true,
-                child: Text(
-                  'offers_save_blocked'.tr(),
-                  style: context.texts.caption.copyWith(
-                    color: context.colors.danger,
-                  ),
-                ),
-              ),
             AppButton(
               label: state.saving ? 'common_loading'.tr() : 'offers_save'.tr(),
               disabledReason: state.saving ? 'common_loading'.tr() : null,
               showDisabledReason: false,
               onPressed: onSave,
+            ),
+            AppButton(
+              label: 'offers_cancel'.tr(),
+              variant: AppButtonVariant.neutral,
+              size: AppButtonSize.medium,
+              onPressed: () => Navigator.of(context).maybePop(),
             ),
           ],
         ),

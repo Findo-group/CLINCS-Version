@@ -135,36 +135,39 @@ class _OptionList<T> extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final (v, label) in options)
-          Semantics(
-            selected: v == value,
-            button: true,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(AppRadius.control),
-              onTap: () => Navigator.of(context).pop(v),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  minHeight: AppSizes.minTapTarget,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.s8,
+          _Reveal(
+            when: v == value,
+            child: Semantics(
+              selected: v == value,
+              button: true,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(AppRadius.control),
+                onTap: () => Navigator.of(context).pop(v),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: AppSizes.minTapTarget,
                   ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          label,
-                          style: context.texts.bodyLarge.copyWith(
-                            color: v == value ? colors.navy : colors.ink,
-                            fontWeight: v == value
-                                ? FontWeight.w600
-                                : FontWeight.w400,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.s8,
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            label,
+                            style: context.texts.bodyLarge.copyWith(
+                              color: v == value ? colors.navy : colors.ink,
+                              fontWeight: v == value
+                                  ? FontWeight.w600
+                                  : FontWeight.w400,
+                            ),
                           ),
                         ),
-                      ),
-                      if (v == value)
-                        Icon(AppIcons.done, size: 18, color: colors.navy),
-                    ],
+                        if (v == value)
+                          Icon(AppIcons.done, size: 18, color: colors.navy),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -173,4 +176,30 @@ class _OptionList<T> extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Scrolls the sheet to the selected option when it opens, so a long list
+/// (every quarter hour) starts at the current choice.
+class _Reveal extends StatefulWidget {
+  const _Reveal({required this.when, required this.child});
+
+  final bool when;
+  final Widget child;
+
+  @override
+  State<_Reveal> createState() => _RevealState();
+}
+
+class _RevealState extends State<_Reveal> {
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.when) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) Scrollable.ensureVisible(context, alignment: 0.5);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

@@ -42,8 +42,12 @@ abstract final class AdRequestModel {
   /// branch-scoped rows with enough detail to identify the request.
   static Map<String, AdHistory> histories(
     Object? raw,
-    Iterable<String> branchIds,
-  ) {
+    Iterable<String> branchIds, {
+    Object? places,
+    Object? contact,
+  }) {
+    final booked = _places(places);
+    final admin = _contact(contact);
     final requests = <String, List<AdRequest>>{};
     final incomplete = <String>{};
     var unscoped = raw is! List<Object?>;
@@ -69,16 +73,53 @@ abstract final class AdRequestModel {
         branch: AdHistory(
           requests: List.unmodifiable(requests[branch] ?? const <AdRequest>[]),
           incomplete: unscoped || incomplete.contains(branch),
+          places: booked,
+          contact: admin,
         ),
     });
   }
 
+  static List<AdPlace> _places(Object? raw) => List.unmodifiable([
+    if (raw case final List<Object?> rows)
+      for (final row in rows)
+        if (row
+            case {'type': final Object? type, 'slot': final int slot} &&
+                final Map<String, Object?> fields)
+          if ((_type(type), _date(fields['from']), _date(fields['to'])) case (
+            final AdType kind,
+            final DateTime from,
+            final DateTime to,
+          ))
+            AdPlace(type: kind, slot: slot, from: from, to: to),
+  ]);
+
+  // ASSUMPTION(api): Q-65, `advertContact` is {whatsapp | wa | phone,
+  // email}; the server has sent only null.
+  static AdContact _contact(Object? raw) {
+    if (raw case final Map<String, Object?> fields) {
+      return AdContact(
+        phone: _text(fields['whatsapp'] ?? fields['wa'] ?? fields['phone']),
+        email: _text(fields['email']),
+      );
+    }
+    return const AdContact();
+  }
+
+  static String? _text(Object? value) =>
+      value is String && value.trim().isNotEmpty ? value.trim() : null;
+
+  static AdType? _type(Object? value) => switch (value) {
+    'banner' => AdType.banner,
+    'most_searched' => AdType.mostSearched,
+    _ => null,
+  };
+
   static AdRequest? _fromApi(Map<String, Object?> fields) {
     final id = fields['id'];
-    final type = switch (fields['type']) {
-      'banner' => AdType.banner,
-      'most_searched' => AdType.mostSearched,
-      _ => null,
+    final type = _type(fields['type']);
+    final booked = switch (fields['booked']) {
+      final Map<String, Object?> period => period,
+      _ => const <String, Object?>{},
     };
     final start = _date(fields['start']);
     final duration = fields['duration'] ?? fields['weeks'];
@@ -101,12 +142,10 @@ abstract final class AdRequestModel {
         'declined' || 'not_booked' => AdStatus.declined,
         _ => AdStatus.unknown,
       },
-      bookedFrom: _date(fields['bookedFrom'] ?? fields['booked_from']),
-      bookedTo: _date(fields['bookedTo'] ?? fields['booked_to']),
-      message: switch (fields['message']) {
-        final String text when text.isNotEmpty => text,
-        _ => null,
-      },
+      bookedFrom: _date(booked['from']),
+      bookedTo: _date(booked['to']),
+      message: _text(fields['adminMessage']),
+      requestedOn: _date(fields['requestedOn']),
     );
   }
 

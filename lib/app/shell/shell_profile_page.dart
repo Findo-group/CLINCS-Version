@@ -59,7 +59,7 @@ class ShellProfilePage extends StatelessWidget {
     String? missingBranch,
   ) => BranchScope(
     provide: (child) => BlocProvider<ProfileCubit>(
-      create: (_) => ProfileCubit(sl(), sl()),
+      create: (_) => ProfileCubit(sl(), sl(), readSize: sl()),
       child: child,
     ),
     load: (context, branchId, opening) async {

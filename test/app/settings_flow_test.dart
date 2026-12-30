@@ -117,10 +117,13 @@ void main() {
     expect(find.text('عيادة النور للأسنان'), findsWidgets);
     expect(find.text('Alnoor Dental Clinic'), findsOneWidget);
     expect(find.text(approvedAccount.email), findsOneWidget);
+    await reveal(tester, find.widgetWithText(AppButton, 'تغيير كلمة المرور'));
     expect(find.text('تغيير كلمة المرور'), findsWidgets);
+    await reveal(tester, find.text('اللغة'));
+    expect(find.text('اللغة'), findsOneWidget);
     await reveal(tester, find.text('طلب حذف الفرع'));
-    expect(find.text('طلب تجميد الفرع'), findsOneWidget);
     expect(find.text('طلب حذف الفرع'), findsOneWidget);
+    await reveal(tester, find.text('تسجيل الخروج'));
     expect(find.text('تسجيل الخروج'), findsOneWidget);
   });
 
@@ -146,8 +149,8 @@ void main() {
       ).thenAnswer((_) => success.future);
       await start(tester);
       await tap(tester, find.widgetWithText(AppButton, 'تغيير الإيميل'));
-      final save = find.widgetWithText(AppButton, 'حفظ البريد الإلكتروني');
-      const newEmail = 'البريد الإلكتروني الجديد';
+      final save = find.widgetWithText(AppButton, 'حفظ الإيميل');
+      const newEmail = 'الإيميل الجديد';
       final currentPassword = find.byWidgetPredicate(
         (w) =>
             w is AppTextField && w.label == 'كلمة المرور الحالية' && w.required,
@@ -181,17 +184,15 @@ void main() {
     // Back leaves the request unsent.
     await tester.tap(find.text('تراجع'));
     await tester.pumpAndSettle();
-    expect(find.text('الطلب عند الإدارة'), findsNothing);
+    expect(find.text('طلب التجميد قيد المراجعة'), findsNothing);
 
     await tap(tester, find.text('طلب تجميد الفرع'));
     await tester.tap(find.text('أرسل طلب التجميد'));
     await tester.pumpAndSettle();
-    await reveal(tester, find.text('الطلب عند الإدارة'));
-    expect(find.text('الطلب عند الإدارة'), findsOneWidget);
+    await reveal(tester, find.text('طلب التجميد قيد المراجعة'));
+    expect(find.text('طلب التجميد قيد المراجعة'), findsOneWidget);
     expect(
-      find.text(
-        'أرسلتوا الطلب الأحد ٦ ديسمبر. الفرع يشتغل عادي لين توافق الإدارة.',
-      ),
+      find.textContaining('انرسل الطلب للإدارة بتاريخ الأحد ٦ ديسمبر'),
       findsOneWidget,
     );
     expect(find.text('طلب تجميد الفرع'), findsNothing);
@@ -211,8 +212,8 @@ void main() {
     expect(find.text('عندكم سنتين', findRichText: true), findsNothing);
     await tester.tap(find.text('أرسل طلب الحذف'));
     await tester.pumpAndSettle();
-    await reveal(tester, find.text('الطلب عند الإدارة'));
-    expect(find.text('الطلب عند الإدارة'), findsOneWidget);
+    await reveal(tester, find.text('طلب الحذف قيد المراجعة'));
+    expect(find.text('طلب الحذف قيد المراجعة'), findsOneWidget);
     expect(
       sl<BranchCubit>().state.selected!.lifecycle,
       BranchLifecycle.published,
@@ -266,14 +267,17 @@ void main() {
       ),
     );
     await start(tester);
-    // The bar on top says the same: look for what only the section has.
-    await reveal(tester, find.text('موافق عليه'));
-    expect(find.text('موافق عليه'), findsOneWidget);
+    await reveal(tester, find.text('إلغاء طلب الحذف'));
     expect(find.text('٣ مواعيد'), findsOneWidget);
     expect(find.text('الخميس ١٠ ديسمبر · ٤:٣٠ مساءً'), findsOneWidget);
-    await tap(tester, find.text('إلغاء الطلب'));
-    expect(find.text('وافقت الإدارة على حذف الفرع'), findsNothing);
-    expect(find.text('طلب حذف الفرع'), findsOneWidget);
+    // Calling off an approved delete is a request the admin answers.
+    await tap(tester, find.text('إلغاء طلب الحذف'));
+    await reveal(tester, find.text('طلب الإلغاء قيد المراجعة'));
+    expect(find.text('طلب الإلغاء قيد المراجعة'), findsOneWidget);
+    expect(find.text('إلغاء طلب الحذف'), findsNothing);
+    final branch = sl<BranchCubit>().state.selected!;
+    expect(branch.request, BranchRequest.deleteApproved);
+    expect(branch.approval!.cancelRequested, isTrue);
   });
 
   testWidgets('the clinic name is saved and every header follows', (

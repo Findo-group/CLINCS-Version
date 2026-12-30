@@ -91,26 +91,33 @@ abstract final class SettingsBranchRequests {
         : branchLabel(name, branch, context.locale.languageCode);
     final cubit = context.read<BranchCubit>();
     return [
-      if (branch.lifecycle == BranchLifecycle.published) ...[
-        const SizedBox(height: AppSpacing.cardGap),
-        _FreezeSection(
-          branch: branch,
-          onRequest: () => _freeze(context, label),
-          onCancel: () => _send(
-            context,
-            cubit.cancelFreeze,
-            'settings_request_cancelled'.tr(),
-          ),
+      const SizedBox(height: AppSpacing.cardGap),
+      _FreezeSection(
+        branch: branch,
+        label: label,
+        onRequest: () => _freeze(context, label),
+        onCancel: () => _send(
+          context,
+          cubit.cancelFreeze,
+          'settings_request_cancelled'.tr(),
         ),
-      ],
+        onUnfreeze: () =>
+            _send(context, cubit.requestUnfreeze, 'publish_unfreeze_sent'.tr()),
+      ),
       const SizedBox(height: AppSpacing.cardGap),
       _DeleteSection(
         branch: branch,
+        label: label,
         onRequest: () => _delete(context, label, last: lastBranch),
         onCancel: () => _send(
           context,
           cubit.cancelDelete,
           'settings_request_cancelled'.tr(),
+        ),
+        onCallOff: () => _send(
+          context,
+          cubit.requestRestore,
+          'settings_delete_call_off_sent'.tr(),
         ),
       ),
     ];
@@ -126,16 +133,15 @@ class _RequestTitle extends StatelessWidget {
   final StatusTone? tone;
 
   @override
-  Widget build(BuildContext context) => Row(
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
     spacing: AppSpacing.s8,
     children: [
-      Expanded(
-        child: Semantics(
-          header: true,
-          child: Text(
-            title,
-            style: context.texts.headline.copyWith(color: context.colors.ink),
-          ),
+      Semantics(
+        header: true,
+        child: Text(
+          title,
+          style: context.texts.headline.copyWith(color: context.colors.ink),
         ),
       ),
       if (badge != null) StatusBadge(label: badge!, tone: tone!),
@@ -159,85 +165,93 @@ class _Note extends StatelessWidget {
   );
 }
 
-/// «أرسلتوا الطلب {date}…»: the day the request was sent, in words.
-String _sent(
-  BuildContext context,
-  DateTime? sent,
-  String Function(String date) note,
-) => note(
-  sent == null ? '' : AppFormat.of(context).date(sent, withWeekday: true),
-);
+/// The day a request was sent, in words.
+String _day(BuildContext context, DateTime? day) =>
+    day == null ? '' : AppFormat.of(context).date(day, withWeekday: true);
+
+String _sentNote(BuildContext context, DateTime? day) =>
+    'settings_request_sent_note'.tr(namedArgs: {'date': _day(context, day)});
 
 class _FreezeSection extends StatelessWidget {
   const _FreezeSection({
     required this.branch,
+    required this.label,
     required this.onRequest,
     required this.onCancel,
+    required this.onUnfreeze,
   });
 
   final Branch branch;
+  final String label;
   final VoidCallback onRequest;
   final VoidCallback onCancel;
+  final VoidCallback onUnfreeze;
 
   @override
   Widget build(BuildContext context) {
-    final pending = branch.freeze == FreezeRequest.pending;
-    final rejected = branch.freeze == FreezeRequest.rejected;
-    return Container(
-      decoration: BoxDecoration(
-        color: context.scheme.surface,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-      ),
-      padding: const EdgeInsets.all(AppSpacing.cardPadding),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.s12,
-        children: [
-          _RequestTitle(
-            title: 'settings_freeze'.tr(),
-            badge: pending
-                ? 'settings_request_pending'.tr()
-                : rejected
-                ? 'settings_request_rejected'.tr()
-                : null,
-            tone: pending ? StatusTone.warning : StatusTone.danger,
-          ),
-          _Note('settings_freeze_desc'.tr()),
-          if (pending || rejected)
-            _Note(
-              _sent(
-                context,
-                branch.freezeRequestedOn,
-                pending
-                    ? (d) => 'settings_freeze_pending_note'.tr(
-                        namedArgs: {'date': d},
-                      )
-                    : (d) => 'settings_freeze_rejected_note'.tr(
-                        namedArgs: {'date': d},
-                      ),
-              ),
-              strong: true,
-            ),
-          if (pending)
+    final frozen = branch.lifecycle == BranchLifecycle.frozen;
+    final pending = !frozen && branch.freeze == FreezeRequest.pending;
+    final rejected = !frozen && branch.freeze == FreezeRequest.rejected;
+    final unfreezing = branch.request == BranchRequest.unfreezePending;
+    // D-060: only a published branch, with no approved delete, can freeze.
+    final allowed =
+        branch.lifecycle == BranchLifecycle.published &&
+        branch.request != BranchRequest.deleteApproved;
+    return _Card(
+      children: [
+        _RequestTitle(
+          title: 'settings_freeze'.tr(namedArgs: {'branch': label}),
+          badge: unfreezing && frozen
+              ? 'settings_unfreeze_pending'.tr()
+              : pending
+              ? 'settings_freeze_pending'.tr()
+              : rejected
+              ? 'settings_request_rejected'.tr()
+              : null,
+          tone: rejected ? StatusTone.danger : StatusTone.warning,
+        ),
+        if (frozen) ...[
+          _Note('settings_frozen'.tr(), strong: true),
+          _Note('settings_frozen_note'.tr()),
+          if (!unfreezing)
             AppButton(
-              label: 'settings_request_cancel'.tr(),
-              variant: AppButtonVariant.neutral,
-              size: AppButtonSize.small,
-              expand: false,
-              onPressed: onCancel,
-            )
-          else
-            AppButton(
-              label: rejected
-                  ? 'settings_request_again'.tr()
-                  : 'settings_freeze_action'.tr(),
+              label: 'settings_unfreeze_action'.tr(),
               variant: AppButtonVariant.tertiary,
               size: AppButtonSize.small,
               expand: false,
-              onPressed: onRequest,
+              onPressed: onUnfreeze,
             ),
+        ] else if (pending) ...[
+          _Note(_sentNote(context, branch.freezeRequestedOn), strong: true),
+          AppButton(
+            label: 'settings_request_cancel'.tr(),
+            variant: AppButtonVariant.neutral,
+            size: AppButtonSize.small,
+            expand: false,
+            onPressed: onCancel,
+          ),
+        ] else ...[
+          _Note('settings_freeze_desc'.tr()),
+          if (rejected)
+            _Note(
+              'settings_freeze_rejected_note'.tr(
+                namedArgs: {'date': _day(context, branch.freezeRequestedOn)},
+              ),
+              strong: true,
+            ),
+          AppButton(
+            label: rejected
+                ? 'settings_request_again'.tr()
+                : 'settings_freeze_action'.tr(),
+            variant: AppButtonVariant.tertiary,
+            size: AppButtonSize.small,
+            expand: false,
+            onPressed: onRequest,
+            disabledReason: allowed ? null : 'settings_freeze_desc'.tr(),
+            showDisabledReason: false,
+          ),
         ],
-      ),
+      ],
     );
   }
 }
@@ -245,13 +259,17 @@ class _FreezeSection extends StatelessWidget {
 class _DeleteSection extends StatelessWidget {
   const _DeleteSection({
     required this.branch,
+    required this.label,
     required this.onRequest,
     required this.onCancel,
+    required this.onCallOff,
   });
 
   final Branch branch;
+  final String label;
   final VoidCallback onRequest;
   final VoidCallback onCancel;
+  final VoidCallback onCallOff;
 
   @override
   Widget build(BuildContext context) {
@@ -260,40 +278,25 @@ class _DeleteSection extends StatelessWidget {
     final rejected = request == BranchRequest.deleteRejected;
     final approved = request == BranchRequest.deleteApproved;
     final approval = branch.approval;
+    final callingOff = approval?.cancelRequested ?? false;
+    final last = approval?.last;
     final format = AppFormat.of(context);
-    return Container(
-      decoration: BoxDecoration(
-        color: context.scheme.surface,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-      ),
-      padding: const EdgeInsets.all(AppSpacing.cardPadding),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.s12,
-        children: [
-          _RequestTitle(
-            title: approved
-                ? 'settings_delete_approved'.tr()
-                : 'settings_delete'.tr(),
-            badge: approved
-                ? 'settings_request_approved'.tr()
-                : pending
-                ? 'settings_request_pending'.tr()
-                : rejected
-                ? 'settings_request_rejected'.tr()
-                : null,
-            tone: approved
-                ? StatusTone.success
-                : pending
-                ? StatusTone.warning
-                : StatusTone.danger,
-          ),
-          _Note(
-            approved
-                ? 'settings_delete_approved_note'.tr()
-                : 'settings_delete_desc'.tr(),
-          ),
-          if (approved && approval != null)
+    return _Card(
+      children: [
+        _RequestTitle(
+          title: 'settings_delete'.tr(namedArgs: {'branch': label}),
+          badge: approved
+              ? 'settings_delete_approved'.tr()
+              : pending
+              ? 'settings_delete_pending'.tr()
+              : rejected
+              ? 'settings_request_rejected'.tr()
+              : null,
+          tone: pending ? StatusTone.warning : StatusTone.danger,
+        ),
+        if (approved) ...[
+          _Note('settings_delete_approved_note'.tr()),
+          if (approval != null && approval.remaining > 0 && last != null)
             Column(
               spacing: AppSpacing.s6,
               children: [
@@ -308,51 +311,81 @@ class _DeleteSection extends StatelessWidget {
                   'settings_delete_last'.tr(),
                   'settings_delete_last_value'.tr(
                     namedArgs: {
-                      'date': format.date(approval.last, withWeekday: true),
-                      'time': format.time(approval.last),
+                      'date': format.date(last, withWeekday: true),
+                      'time': format.time(last),
                     },
                   ),
                 ),
               ],
             ),
-          if (approved) _Note('settings_delete_approved_after'.tr()),
-          if (pending || rejected)
-            _Note(
-              _sent(
-                context,
-                branch.requestedOn,
-                pending
-                    ? (d) => 'settings_delete_pending_note'.tr(
-                        namedArgs: {'date': d},
-                      )
-                    : (d) => 'settings_delete_rejected_note'.tr(
-                        namedArgs: {'date': d},
-                      ),
-              ),
-              strong: true,
-            ),
-          if (pending || approved)
+          _Note('settings_delete_approved_after'.tr()),
+          if (callingOff)
+            StatusBadge(
+              label: 'settings_delete_call_off_pending'.tr(),
+              tone: StatusTone.warning,
+            )
+          else ...[
             AppButton(
-              label: 'settings_request_cancel'.tr(),
+              label: 'settings_delete_call_off'.tr(),
               variant: AppButtonVariant.neutral,
               size: AppButtonSize.small,
               expand: false,
-              onPressed: onCancel,
-            )
-          else
-            AppButton(
-              label: rejected
-                  ? 'settings_request_again'.tr()
-                  : 'settings_delete_action'.tr(),
-              variant: AppButtonVariant.destructive,
-              size: AppButtonSize.small,
-              expand: false,
-              onPressed: onRequest,
+              onPressed: onCallOff,
             ),
+            _Note('settings_delete_call_off_hint'.tr()),
+          ],
+        ] else if (pending) ...[
+          _Note(_sentNote(context, branch.requestedOn), strong: true),
+          AppButton(
+            label: 'settings_request_cancel'.tr(),
+            variant: AppButtonVariant.neutral,
+            size: AppButtonSize.small,
+            expand: false,
+            onPressed: onCancel,
+          ),
+        ] else ...[
+          _Note('settings_delete_desc'.tr()),
+          if (rejected)
+            _Note(
+              'settings_delete_rejected_note'.tr(
+                namedArgs: {'date': _day(context, branch.requestedOn)},
+              ),
+              strong: true,
+            ),
+          AppButton(
+            label: rejected
+                ? 'settings_request_again'.tr()
+                : 'settings_delete_action'.tr(),
+            variant: AppButtonVariant.destructive,
+            size: AppButtonSize.small,
+            expand: false,
+            onPressed: onRequest,
+          ),
         ],
-      ),
+      ],
     );
   }
+}
+
+/// The white card of one request section.
+class _Card extends StatelessWidget {
+  const _Card({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: BoxDecoration(
+      color: context.scheme.surface,
+      borderRadius: BorderRadius.circular(AppRadius.card),
+    ),
+    padding: const EdgeInsets.all(AppSpacing.cardPadding),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.s12,
+      children: children,
+    ),
+  );
 }
 
 class _Fact extends StatelessWidget {

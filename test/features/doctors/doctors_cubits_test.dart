@@ -116,10 +116,12 @@ void main() {
     });
     tearDown(() => cubit.close());
 
-    test('loads five specialities with the first one open', () {
+    test('loads five specialities, all open', () {
       expect(cubit.state.status, LoadStatus.ready);
       expect(cubit.state.catalogue.specialities, hasLength(5));
-      expect(cubit.state.expanded, {'s-ortho'});
+      expect(cubit.state.expanded, {
+        for (final s in cubit.state.catalogue.specialities) s.id,
+      });
     });
 
     test('an addition is a draft and opens the new speciality', () async {

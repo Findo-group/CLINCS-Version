@@ -3,6 +3,7 @@ import 'package:urclinic_clinic_app/core/network/api_session.dart';
 import 'package:urclinic_clinic_app/core/network/clinic_api.dart';
 import 'package:urclinic_clinic_app/core/time/clock.dart';
 import 'package:urclinic_clinic_app/features/appointments/data/models/profile_model.dart';
+import 'package:urclinic_clinic_app/features/appointments/domain/entities/appointment.dart';
 import 'package:urclinic_clinic_app/features/appointments/domain/entities/clinic_profile.dart';
 import 'package:urclinic_clinic_app/features/appointments/domain/services/profile_check.dart';
 import 'package:urclinic_clinic_app/features/branches/data/datasources/branch_remote_data_source.dart';
@@ -11,6 +12,7 @@ import 'package:urclinic_clinic_app/features/branches/domain/entities/branch.dar
 import 'package:urclinic_clinic_app/features/branches/domain/services/publish_check.dart';
 import 'package:urclinic_clinic_app/features/workspace/data/datasources/branch_writer.dart';
 import 'package:urclinic_clinic_app/features/workspace/data/datasources/workspace_remote_data_source.dart';
+import 'package:urclinic_clinic_app/features/workspace/domain/clinic_workspace.dart';
 
 /// The branches from the `/bootstrap` snapshot, and the changes the clinic
 /// makes to them (docs/api/branches.md). Each change is written back to the
@@ -28,8 +30,12 @@ final class ApiBranchDataSource implements BranchRemoteDataSource {
   final _awaitingRefresh = <String>{};
 
   @override
-  Future<ClinicBranches> load() async =>
-      (await _workspace.load(refresh: true)).clinic;
+  Future<ClinicBranches> load() async {
+    final workspace = await _workspace.load(refresh: true);
+    final clinic = _withVisits(workspace);
+    _workspace.replaceClinic(clinic);
+    return clinic;
+  }
 
   @override
   Future<Branch> setEmergency(String branchId, {required bool on}) => _change(
@@ -84,9 +90,23 @@ final class ApiBranchDataSource implements BranchRemoteDataSource {
   @override
   Future<Branch> cancelDelete(String branchId) => _withdraw(branchId, 'delete');
 
+  /// Brings a deleted branch back, or calls off an approved delete.
   @override
-  Future<Branch> requestRestore(String branchId) =>
-      _open(branchId, 'restore', BranchRequest.restorePending);
+  Future<Branch> requestRestore(String branchId) => _request(
+    branchId,
+    'restore',
+    open: true,
+    (branch) => switch (branch.approval) {
+      final approval? => branch.copyWith(
+        request: BranchRequest.deleteApproved,
+        approval: approval.copyWith(cancelRequested: true),
+      ),
+      null => branch.copyWith(
+        request: BranchRequest.restorePending,
+        requestedOn: _today(),
+      ),
+    },
+  );
 
   @override
   Future<Branch> cancelRestore(String branchId) =>
@@ -94,6 +114,17 @@ final class ApiBranchDataSource implements BranchRemoteDataSource {
 
   @override
   Future<ClinicBranches> renameClinic(LocalizedName name) async {
+    try {
+      return await _rename(name);
+    } on ApiException catch (error) {
+      // A new email or password moves the account's revision: read it
+      // again and send once more.
+      if (error.statusCode != 409) rethrow;
+      return _rename(name);
+    }
+  }
+
+  Future<ClinicBranches> _rename(LocalizedName name) async {
     final clinic = (await _workspace.load()).clinic;
     final Map<String, Object?>? response;
     try {
@@ -172,7 +203,10 @@ final class ApiBranchDataSource implements BranchRemoteDataSource {
     }
     // Q-22: a successful POST is followed by a read. Retry the read if it fails.
     _workspace.invalidate();
-    final branch = await _workspace.branch(branchId);
+    final branch = (await load()).branches.firstWhere(
+      (branch) => branch.id == branchId,
+      orElse: () => throw const ApiException(statusCode: 404),
+    );
     if (!identical(credential, _workspace.credential)) {
       throw const ApiException(statusCode: 401);
     }
@@ -228,6 +262,35 @@ final class ApiBranchDataSource implements BranchRemoteDataSource {
   }
 
   DateTime _today() => dateOnly(_clock.now());
+
+  /// An approved delete runs to the last visit booked: how many are still
+  /// to come, and when that one is.
+  ClinicBranches _withVisits(ClinicWorkspace workspace) {
+    var clinic = workspace.clinic;
+    final now = _clock.now();
+    for (final branch in clinic.branches) {
+      final approval = branch.approval;
+      if (approval == null) continue;
+      final visits = [
+        for (final a in workspace.appointments)
+          if (a.branchId == branch.id &&
+              a.status == AppointmentStatus.confirmed &&
+              a.at.isAfter(now))
+            a.at,
+      ]..sort();
+      clinic = clinic.replace(
+        branch.copyWith(
+          request: branch.request,
+          requestedOn: branch.requestedOn,
+          approval: approval.copyWith(
+            remaining: visits.length,
+            last: visits.lastOrNull,
+          ),
+        ),
+      );
+    }
+    return clinic;
+  }
 
   /// What the server names as missing, as the app's field codes. The
   /// profile's own fields are checked by the app itself.

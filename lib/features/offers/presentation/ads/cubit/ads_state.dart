@@ -10,7 +10,7 @@ final class AdsState extends Equatable {
     this.status = LoadStatus.loading,
     this.branchId,
     this.requests = const [],
-    this.type,
+    this.type = AdType.banner,
     this.start,
     this.weeks,
     this.email = '',
@@ -18,6 +18,8 @@ final class AdsState extends Equatable {
     this.image,
     this.gaps = const {},
     this.historyIncomplete = false,
+    this.places = const [],
+    this.contact = const AdContact(),
     this.formRevision = 0,
     this.sending = false,
     this.sent = false,
@@ -29,7 +31,7 @@ final class AdsState extends Equatable {
 
   /// «طلباتي», newest first.
   final List<AdRequest> requests;
-  final AdType? type;
+  final AdType type;
   final DateTime? start;
   final int? weeks;
   final String email;
@@ -37,6 +39,10 @@ final class AdsState extends Equatable {
   final ImageUpload? image;
   final Map<AdField, AdGap> gaps;
   final bool historyIncomplete;
+
+  /// Every booked place, for the calendar.
+  final List<AdPlace> places;
+  final AdContact contact;
   final int formRevision;
   final bool sending;
 
@@ -49,7 +55,14 @@ final class AdsState extends Equatable {
     final s = start;
     final w = weeks;
     if (s == null || w == null) return null;
-    return DateTime(s.year, s.month, s.day + w * DateTime.daysPerWeek - 1);
+    return adPeriodEnd(s, w);
+  }
+
+  /// No place of this kind is free for the chosen period.
+  bool get blocked {
+    final s = start;
+    final e = end;
+    return s != null && e != null && !adSlotFree(places, type, s, e);
   }
 
   AdsState copyWith({
@@ -58,12 +71,15 @@ final class AdsState extends Equatable {
     AdType? type,
     DateTime? start,
     int? weeks,
+    bool clearPeriod = false,
     String? email,
     String? phone,
     ImageUpload? image,
     bool clearImage = false,
     Map<AdField, AdGap>? gaps,
     bool? historyIncomplete,
+    List<AdPlace>? places,
+    AdContact? contact,
     bool? sending,
     bool? sent,
     Failure? failure,
@@ -72,13 +88,15 @@ final class AdsState extends Equatable {
     branchId: branchId,
     requests: requests ?? this.requests,
     type: type ?? this.type,
-    start: start ?? this.start,
-    weeks: weeks ?? this.weeks,
+    start: clearPeriod ? null : start ?? this.start,
+    weeks: clearPeriod ? null : weeks ?? this.weeks,
     email: email ?? this.email,
     phone: phone ?? this.phone,
     image: clearImage ? null : image ?? this.image,
     gaps: gaps ?? this.gaps,
     historyIncomplete: historyIncomplete ?? this.historyIncomplete,
+    places: places ?? this.places,
+    contact: contact ?? this.contact,
     formRevision: formRevision,
     sending: sending ?? this.sending,
     sent: sent ?? this.sent,
@@ -98,6 +116,8 @@ final class AdsState extends Equatable {
     image,
     gaps,
     historyIncomplete,
+    places,
+    contact,
     formRevision,
     sending,
     sent,

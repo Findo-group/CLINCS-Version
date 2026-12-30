@@ -6,6 +6,7 @@ import 'package:urclinic_clinic_app/core/design_system/app_theme_context.dart';
 import 'package:urclinic_clinic_app/core/design_system/icons/app_icons.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/app_button.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/app_toast.dart';
+import 'package:urclinic_clinic_app/core/design_system/widgets/confirm_sheet.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/empty_state.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/status_badge.dart';
 import 'package:urclinic_clinic_app/core/error/failure.dart';
@@ -46,6 +47,14 @@ class OffersList extends StatelessWidget {
           children: [
             Expanded(
               child: AppButton(
+                label: 'offers_request_ad'.tr(),
+                variant: AppButtonVariant.secondary,
+                size: AppButtonSize.medium,
+                onPressed: onRequestAd,
+              ),
+            ),
+            Expanded(
+              child: AppButton(
                 label: 'offers_new'.tr(),
                 size: AppButtonSize.medium,
                 disabledReason: state.busyId != null
@@ -53,14 +62,6 @@ class OffersList extends StatelessWidget {
                     : null,
                 showDisabledReason: false,
                 onPressed: onNew,
-              ),
-            ),
-            Expanded(
-              child: AppButton(
-                label: 'offers_request_ad'.tr(),
-                variant: AppButtonVariant.secondary,
-                size: AppButtonSize.medium,
-                onPressed: onRequestAd,
               ),
             ),
           ],
@@ -97,6 +98,17 @@ class _OfferCard extends StatelessWidget {
     final failure = await action();
     if (!context.mounted) return;
     AppToast.show(context, message: failure?.localizedMessage ?? done);
+  }
+
+  Future<void> _delete(BuildContext context, OffersCubit cubit) async {
+    final confirmed = await showConfirmSheet(
+      context: context,
+      title: 'offers_delete_title'.tr(),
+      consequences: ['offers_delete_body'.tr()],
+      confirmLabel: 'offers_delete'.tr(),
+    );
+    if (!confirmed || !context.mounted) return;
+    await _run(context, () => cubit.delete(offer), 'offers_deleted'.tr());
   }
 
   @override
@@ -143,17 +155,16 @@ class _OfferCard extends StatelessWidget {
                           dateRange(context, offer.from, offer.to),
                           style: texts.caption.copyWith(color: colors.inkSoft),
                         ),
-                        Text(
-                          offer.booked == 0
-                              ? 'offers_booked_none'.tr()
-                              : 'offers_booked'.plural(
-                                  offer.booked,
-                                  args: [
-                                    AppFormat.of(context).number(offer.booked),
-                                  ],
-                                ),
-                          style: texts.caption.copyWith(color: colors.muted),
-                        ),
+                        if (offer.booked > 0)
+                          Text(
+                            'offers_booked'.plural(
+                              offer.booked,
+                              args: [
+                                AppFormat.of(context).number(offer.booked),
+                              ],
+                            ),
+                            style: texts.caption.copyWith(color: colors.muted),
+                          ),
                       ],
                     ),
                   ),
@@ -199,11 +210,7 @@ class _OfferCard extends StatelessWidget {
                     expand: false,
                     disabledReason: disabled,
                     showDisabledReason: false,
-                    onPressed: () => _run(
-                      context,
-                      () => cubit.delete(offer),
-                      'offers_deleted'.tr(),
-                    ),
+                    onPressed: () => _delete(context, cubit),
                   ),
                 ],
               ),

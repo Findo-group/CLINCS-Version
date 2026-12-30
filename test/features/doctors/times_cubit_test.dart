@@ -63,6 +63,33 @@ void main() {
     expect(cubit.state.drafts, 0);
   });
 
+  test('a start is added and changed with its number of bookings', () async {
+    expect(cubit.saveStart(3, minute: 600, capacity: 3), isNull);
+    expect(cubit.state.week[3].capacityAt(600), 3);
+    expect(cubit.saveStart(3, from: 600, minute: 615, capacity: 3), isNull);
+    expect(cubit.state.week[3].starts, isNot(contains(600)));
+    expect(cubit.state.week[3].capacityAt(615), 3);
+    await pumpEventQueue();
+    expect(cubit.state.drafts, 2);
+  });
+
+  test('a booked start keeps its time but takes another number', () async {
+    expect(
+      cubit.saveStart(1, from: 990, minute: 1000, capacity: 1),
+      WeekRefusal.booked,
+    );
+    expect(cubit.saveStart(1, from: 990, minute: 990, capacity: 4), isNull);
+    expect(cubit.state.week[1].capacityAt(990), 4);
+    await pumpEventQueue();
+    expect(cubit.state.drafts, 1);
+  });
+
+  test('saving a start unchanged writes nothing', () async {
+    expect(cubit.saveStart(1, from: 990, minute: 990, capacity: 1), isNull);
+    await pumpEventQueue();
+    expect(cubit.state.drafts, 0);
+  });
+
   test('the bookings on a leave split by how they were made', () {
     final bookings = cubit.state.bookingsIn(monday, monday);
     expect(bookings.app, hasLength(2));

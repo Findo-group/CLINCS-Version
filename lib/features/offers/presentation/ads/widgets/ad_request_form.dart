@@ -5,19 +5,19 @@ import 'package:image_picker/image_picker.dart';
 import 'package:urclinic_clinic_app/core/design_system/app_spacing.dart';
 import 'package:urclinic_clinic_app/core/design_system/app_theme_context.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/app_button.dart';
-import 'package:urclinic_clinic_app/core/design_system/widgets/app_select.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/app_text_field.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/app_toast.dart';
+import 'package:urclinic_clinic_app/core/design_system/widgets/segmented_control.dart';
 import 'package:urclinic_clinic_app/core/error/failure.dart';
 import 'package:urclinic_clinic_app/core/l10n/failure_l10n.dart';
 import 'package:urclinic_clinic_app/core/text/app_format.dart';
-import 'package:urclinic_clinic_app/features/all_appointments/presentation/widgets/all_appointments_parts.dart';
 import 'package:urclinic_clinic_app/features/doctors/presentation/shared/widgets/doctor_parts.dart';
 import 'package:urclinic_clinic_app/features/offers/domain/entities/ad_request.dart';
 import 'package:urclinic_clinic_app/features/offers/domain/services/ad_check.dart';
 import 'package:urclinic_clinic_app/features/offers/presentation/ads/cubit/ads_cubit.dart';
 import 'package:urclinic_clinic_app/features/offers/presentation/ads/cubit/ads_state.dart';
-import 'package:urclinic_clinic_app/features/offers/presentation/offers/widgets/offer_text.dart';
+import 'package:urclinic_clinic_app/features/offers/presentation/ads/widgets/ad_calendar.dart';
+import 'package:urclinic_clinic_app/features/offers/presentation/ads/widgets/ad_request_parts.dart';
 
 class AdRequestForm extends StatefulWidget {
   const AdRequestForm({required this.state, super.key});
@@ -84,19 +84,17 @@ class _AdRequestFormState extends State<AdRequestForm> {
     final caption = texts.label.copyWith(color: colors.muted);
     final busy = state.sending || _picking;
     final disabled = busy ? 'common_loading'.tr() : null;
-    final typeError = state.gaps.containsKey(AdField.type)
-        ? 'ads_error_type'.tr()
-        : null;
     final startError = switch (state.gaps[AdField.start]) {
       AdGap.required => 'ads_error_start'.tr(),
       AdGap.invalid => 'ads_start_hint'.tr(),
+      AdGap.taken => 'ads_error_taken'.tr(),
       _ => null,
     };
     final weeksError = state.gaps.containsKey(AdField.duration)
         ? 'ads_error_weeks'.tr()
         : null;
     final imageError = switch (state.gaps[AdField.image]) {
-      AdGap.required => 'ads_error_image_required'.tr(),
+      AdGap.required => 'ads_error_image_format'.tr(),
       AdGap.imageDimensions => 'ads_error_image_dimensions'.tr(),
       AdGap.imageSize => 'ads_error_image_size'.tr(),
       AdGap.imageFormat => 'ads_error_image_format'.tr(),
@@ -105,10 +103,23 @@ class _AdRequestFormState extends State<AdRequestForm> {
     final start = state.start;
     final end = state.end;
     final weeks = state.weeks;
+    final phone = state.contact.phone;
+    String kind(AdType type) =>
+        type == AdType.banner ? 'ads_banner'.tr() : 'ads_most_searched'.tr();
     return FormSection(
       title: 'ads_new'.tr(),
       spacing: AppSpacing.s16,
       children: [
+        Text(
+          [
+            if (phone == null)
+              'ads_price_plain'.tr()
+            else
+              'ads_price'.tr(namedArgs: {'phone': format.phone(phone)}),
+            'ads_invoice'.tr(),
+          ].join(' '),
+          style: texts.body.copyWith(color: colors.inkSoft),
+        ),
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: AppSpacing.s6,
@@ -120,14 +131,15 @@ class _AdRequestFormState extends State<AdRequestForm> {
               child: Column(
                 spacing: AppSpacing.s8,
                 children: [
-                  for (final (type, label) in [
-                    (AdType.banner, 'ads_banner'.tr()),
-                    (AdType.mostSearched, 'ads_most_searched'.tr()),
+                  for (final (type, caption) in [
+                    (AdType.banner, 'ads_banner_hint'.tr()),
+                    (AdType.mostSearched, 'ads_most_searched_hint'.tr()),
                   ])
                     IgnorePointer(
                       ignoring: busy,
                       child: ChoiceTile(
-                        label: label,
+                        label: kind(type),
+                        caption: caption,
                         selected: state.type == type,
                         onTap: () => cubit.setType(type),
                       ),
@@ -135,7 +147,6 @@ class _AdRequestFormState extends State<AdRequestForm> {
                 ],
               ),
             ),
-            if (typeError != null) FieldError(typeError),
           ],
         ),
         Column(
@@ -143,68 +154,51 @@ class _AdRequestFormState extends State<AdRequestForm> {
           spacing: AppSpacing.s6,
           children: [
             FieldLabel(label: 'ads_start'.tr(), required: true),
-            DateField(
-              caption: 'ads_start'.tr(),
-              date: start,
-              hasError: startError != null,
-              onTap: () async {
-                if (busy) return;
-                // No limit is written anywhere: a year ahead (D-055).
-                final picked = await showDayPicker(
-                  context,
-                  first: cubit.tomorrow,
-                  last: cubit.tomorrow.add(const Duration(days: 365)),
-                  today: cubit.tomorrow.subtract(const Duration(days: 1)),
-                  selected: start,
-                );
-                if (picked != null && mounted) cubit.setStart(picked);
-              },
-            ),
-            if (startError != null)
-              FieldError(startError)
-            else
-              Text('ads_start_hint'.tr(), style: caption),
-          ],
-        ),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: AppSpacing.s6,
-          children: [
-            FieldLabel(label: 'ads_weeks'.tr(), required: true),
+            Text('ads_calendar_hint'.tr(), style: caption),
             IgnorePointer(
               ignoring: busy,
-              child: AppSelect<int>(
-                placeholder: 'ads_weeks'.tr(),
-                options: [
-                  for (var w = 1; w <= AdRequest.maxWeeks; w++)
-                    (w, 'ads_weeks_count'.plural(w, args: [format.number(w)])),
-                ],
-                value: weeks,
-                hasError: weeksError != null,
-                onChanged: cubit.setWeeks,
+              child: AdCalendar(
+                key: ValueKey(state.type),
+                places: state.places,
+                type: state.type,
+                first: cubit.tomorrow,
+                start: start,
+                end: end,
+                onSelected: cubit.setStart,
               ),
             ),
-            if (weeksError != null)
-              FieldError(weeksError)
-            else
-              Text('ads_weeks_hint'.tr(), style: caption),
+            if (startError != null) FieldError(startError),
           ],
         ),
-        if (start != null && end != null && weeks != null)
+        if (start != null && end != null && weeks != null) ...[
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpacing.s6,
+            children: [
+              FieldLabel(label: 'ads_weeks'.tr(), required: true),
+              Text('ads_weeks_hint'.tr(), style: caption),
+              IgnorePointer(
+                ignoring: busy,
+                child: SegmentedControl<int>(
+                  semanticLabel: 'ads_weeks'.tr(),
+                  options: [
+                    for (var w = 1; w <= AdRequest.formWeeks; w++)
+                      (w, weeksLabel(context, w)),
+                  ],
+                  selected: weeks,
+                  onChanged: cubit.setWeeks,
+                ),
+              ),
+              if (weeksError != null) FieldError(weeksError),
+            ],
+          ),
           Text(
             'ads_period'.tr(
               namedArgs: {
-                'period': dateRange(
-                  context,
-                  start,
-                  end,
-                  withWeekday: true,
-                  withYear: false,
-                ),
-                'days': 'ads_days'.plural(
-                  weeks * DateTime.daysPerWeek,
-                  args: [format.number(weeks * DateTime.daysPerWeek)],
-                ),
+                'from': format.date(start),
+                'to': format.date(end),
+                'weeks': weeksLabel(context, weeks),
+                'kind': kind(state.type),
               },
             ),
             style: texts.body.copyWith(
@@ -212,7 +206,52 @@ class _AdRequestFormState extends State<AdRequestForm> {
               fontWeight: FontWeight.w600,
             ),
           ),
-        Text('ads_contact_hint'.tr(), style: caption),
+          if (state.blocked)
+            AdBlockedNote(
+              places: state.places,
+              type: state.type,
+              start: start,
+              weeks: weeks,
+            ),
+        ],
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.s6,
+          children: [
+            FieldLabel(
+              label: '${'ads_image'.tr()} ${'ads_image_optional'.tr()}',
+            ),
+            Wrap(
+              spacing: AppSpacing.s8,
+              runSpacing: AppSpacing.s8,
+              children: [
+                AppButton(
+                  label: _picking ? 'common_loading'.tr() : 'ads_upload'.tr(),
+                  variant: AppButtonVariant.secondary,
+                  size: AppButtonSize.medium,
+                  expand: false,
+                  disabledReason: disabled,
+                  showDisabledReason: false,
+                  onPressed: _pickImage,
+                ),
+                if (state.image != null)
+                  AppButton(
+                    label: 'ads_image_remove'.tr(),
+                    variant: AppButtonVariant.neutral,
+                    size: AppButtonSize.medium,
+                    expand: false,
+                    disabledReason: disabled,
+                    showDisabledReason: false,
+                    onPressed: cubit.removeImage,
+                  ),
+              ],
+            ),
+            if (state.image case final image?) Text(image.name, style: caption),
+            if (imageError != null) FieldError(imageError),
+            Text('ads_image_hint'.tr(), style: caption),
+            Text('ads_image_other_way'.tr(), style: caption),
+          ],
+        ),
         AppTextField(
           label: 'ads_contact_email'.tr(),
           controller: _email,
@@ -222,13 +261,14 @@ class _AdRequestFormState extends State<AdRequestForm> {
           onChanged: cubit.setEmail,
           errorText: switch (state.gaps[AdField.email]) {
             AdGap.contactRequired => 'ads_error_contact'.tr(),
-            AdGap.invalid => 'auth_error_email_invalid'.tr(),
+            AdGap.invalid => 'ads_error_email'.tr(),
             _ => null,
           },
         ),
         AppTextField(
           label: 'ads_contact_phone'.tr(),
           controller: _phone,
+          prefixText: '+965',
           keyboardType: TextInputType.phone,
           textDirection: TextDirection.ltr,
           readOnly: busy,
@@ -237,47 +277,13 @@ class _AdRequestFormState extends State<AdRequestForm> {
               ? 'ads_error_contact_phone'.tr()
               : null,
         ),
-        if (state.type == AdType.banner)
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: AppSpacing.s6,
-            children: [
-              FieldLabel(label: 'ads_image'.tr(), required: true),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: AppButton(
-                  label: _picking ? 'common_loading'.tr() : 'ads_upload'.tr(),
-                  variant: AppButtonVariant.secondary,
-                  size: AppButtonSize.medium,
-                  expand: false,
-                  disabledReason: disabled,
-                  showDisabledReason: false,
-                  onPressed: _pickImage,
-                ),
-              ),
-              if (state.image case final image?)
-                Text(image.name, style: caption),
-              if (imageError != null)
-                FieldError(imageError)
-              else
-                Text('ads_image_hint'.tr(), style: caption),
-            ],
-          ),
+        Text('ads_contact_hint'.tr(), style: caption),
         AppButton(
           label: state.sending ? 'common_loading'.tr() : 'ads_send'.tr(),
-          disabledReason: disabled,
+          disabledReason:
+              disabled ?? (state.blocked ? 'ads_error_taken'.tr() : null),
           showDisabledReason: false,
           onPressed: _send,
-        ),
-        // ASSUMPTION(design): opening WhatsApp or email needs a package
-        // and the admin's contacts (STATUS D-056).
-        AppButton(
-          label: 'ads_contact'.tr(),
-          variant: AppButtonVariant.tertiary,
-          size: AppButtonSize.medium,
-          disabledReason: 'ads_contact_unavailable'.tr(),
-          showDisabledReason: false,
-          onPressed: () {},
         ),
       ],
     );

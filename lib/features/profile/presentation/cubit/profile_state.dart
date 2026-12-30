@@ -16,6 +16,7 @@ final class ProfileState extends Equatable {
     this.serverGaps = const {},
     this.saving = false,
     this.uploadingPhoto,
+    this.rejectedPhoto,
     this.pendingPhotos = const {},
     this.refreshingPhotos = false,
     this.failure,
@@ -57,6 +58,9 @@ final class ProfileState extends Equatable {
   final Map<String, List<String>> serverGaps;
   final bool saving;
   final ProfilePhotoKind? uploadingPhoto;
+
+  /// The last picture picked here had the wrong shape and was not sent.
+  final ProfilePhotoKind? rejectedPhoto;
   final Set<ProfilePhotoKind> pendingPhotos;
   final bool refreshingPhotos;
   final Failure? failure;
@@ -130,6 +134,8 @@ final class ProfileState extends Equatable {
     bool? saving,
     ProfilePhotoKind? uploadingPhoto,
     bool clearUpload = false,
+    ProfilePhotoKind? rejectedPhoto,
+    bool clearRejected = false,
     Set<ProfilePhotoKind>? pendingPhotos,
     bool? refreshingPhotos,
     Failure? failure,
@@ -147,6 +153,7 @@ final class ProfileState extends Equatable {
     serverGaps: serverGaps ?? this.serverGaps,
     saving: saving ?? this.saving,
     uploadingPhoto: clearUpload ? null : uploadingPhoto ?? this.uploadingPhoto,
+    rejectedPhoto: clearRejected ? null : rejectedPhoto ?? this.rejectedPhoto,
     pendingPhotos: pendingPhotos ?? this.pendingPhotos,
     refreshingPhotos: refreshingPhotos ?? this.refreshingPhotos,
     failure: failure ?? this.failure,
@@ -168,6 +175,7 @@ final class ProfileState extends Equatable {
     serverGaps,
     saving,
     uploadingPhoto,
+    rejectedPhoto,
     pendingPhotos,
     refreshingPhotos,
     failure,

@@ -61,16 +61,26 @@ final class WeekDay extends Equatable {
 
   int capacityAt(int start) => capacity[start] ?? 1;
 
-  WeekDay copyWith({bool? working, List<int>? starts}) => WeekDay(
-    working: working ?? this.working,
-    starts: starts ?? this.starts,
-    capacity: starts == null || capacity.isEmpty
-        ? capacity
-        : Map.unmodifiable({
-            for (final start in starts)
-              if (capacity.containsKey(start)) start: capacity[start]!,
-          }),
-  );
+  /// Capacities of starts that are no longer there are dropped, and so is
+  /// a capacity of one, the default.
+  WeekDay copyWith({
+    bool? working,
+    List<int>? starts,
+    Map<int, int>? capacity,
+  }) {
+    final nextStarts = starts ?? this.starts;
+    final nextCapacity = capacity ?? this.capacity;
+    return WeekDay(
+      working: working ?? this.working,
+      starts: nextStarts,
+      capacity: starts == null && capacity == null
+          ? this.capacity
+          : Map.unmodifiable({
+              for (final start in nextStarts)
+                if ((nextCapacity[start] ?? 1) > 1) start: nextCapacity[start]!,
+            }),
+    );
+  }
 
   @override
   List<Object?> get props => [working, starts, capacity];
@@ -253,15 +263,27 @@ extension WeekEdits on Week {
     ),
   );
 
-  Week replaceStart(int day, int from, int to) =>
-      removeStart(day, from).addStart(day, to);
+  /// How many patients can book [minute] on [day].
+  Week withCapacity(int day, int minute, int capacity) => _with(
+    day,
+    this[day].copyWith(capacity: {...this[day].capacity, minute: capacity}),
+  );
+
+  /// The new start keeps the number of bookings of the old one.
+  Week replaceStart(int day, int from, int to) => removeStart(
+    day,
+    from,
+  ).addStart(day, to).withCapacity(day, to, this[day].capacityAt(from));
 
   /// «نسخ أوقات الأحد لكل الأيام»: every other working day takes Sunday's
-  /// starts; days off stay off (R21, no confirmation).
+  /// starts and their numbers of bookings; days off stay off (R21, no
+  /// confirmation).
   Week copySunday() => [
     first,
     for (final d in skip(1))
-      d.working ? d.copyWith(starts: List.of(first.starts)) : d,
+      d.working
+          ? d.copyWith(starts: List.of(first.starts), capacity: first.capacity)
+          : d,
   ];
 
   /// The starts patients can book on [day]: none on a day off.

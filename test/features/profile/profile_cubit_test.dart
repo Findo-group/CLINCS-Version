@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:urclinic_clinic_app/core/error/failure.dart';
+import 'package:urclinic_clinic_app/core/media/image_size.dart';
 import 'package:urclinic_clinic_app/core/media/image_upload.dart';
 import 'package:urclinic_clinic_app/core/result/result.dart';
 import 'package:urclinic_clinic_app/core/state/load_status.dart';
@@ -24,16 +25,70 @@ void main() {
   late FakeAppointmentDataSource store;
   late ProfileCubit cubit;
 
+  ImageSize? picked;
+
   setUp(() {
     store = FakeAppointmentDataSource(
       clock: FixedClock(),
       bundle: DiskAssetBundle(),
       latency: Duration.zero,
     );
+    picked = (width: 1200, height: 600);
     cubit = ProfileCubit(
       ProfileRepositoryImpl(store),
       CatalogueRepositoryImpl(store),
+      readSize: (_) async => picked,
     );
+  });
+
+  for (final (kind, size, code) in [
+    (ProfilePhotoKind.branch, (width: 623, height: 350), 'photo_invalid_ratio'),
+    (
+      ProfilePhotoKind.gallery,
+      (width: 600, height: 600),
+      'photo_invalid_ratio',
+    ),
+    (
+      ProfilePhotoKind.logo,
+      (width: 1024, height: 1024),
+      'logo_invalid_dimensions',
+    ),
+    (ProfilePhotoKind.gallery, null, 'photo_unreadable'),
+  ]) {
+    test('a ${kind.name} picture of $size is not sent', () async {
+      await cubit.load('hawalli');
+      final saved = cubit.state.saved;
+      picked = size;
+
+      final result = await cubit.uploadPhoto(kind, _picture());
+
+      expect(
+        result,
+        isA<Err<bool>>().having(
+          (e) => (e.failure as ValidationFailure).code,
+          'code',
+          code,
+        ),
+      );
+      expect(cubit.state.saved, saved);
+      expect(cubit.state.drafts, 0);
+      expect(cubit.state.mediaBusy, isFalse);
+      expect(cubit.state.rejectedPhoto, size == null ? isNull : kind);
+    });
+  }
+
+  test('the next good picture clears the refusal', () async {
+    await cubit.load('hawalli');
+    picked = (width: 600, height: 600);
+    await cubit.uploadPhoto(ProfilePhotoKind.gallery, _picture());
+    // A hundredth off 2:1 is rounding, and passes.
+    picked = (width: 1201, height: 600);
+
+    expect(
+      await cubit.uploadPhoto(ProfilePhotoKind.gallery, _picture()),
+      const Ok(true),
+    );
+    expect(cubit.state.rejectedPhoto, isNull);
   });
 
   test('a gallery upload preserves unsaved fields and gallery edits', () async {
@@ -243,3 +298,6 @@ final class _RefusingRepository implements ProfileRepository {
     ),
   );
 }
+
+ImageUpload _picture() =>
+    (name: 'new.png', bytes: Uint8List(1), mimeType: 'image/png');

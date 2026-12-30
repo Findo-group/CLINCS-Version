@@ -26,15 +26,12 @@ import 'package:urclinic_clinic_app/features/offers/presentation/offers/widgets/
 class OfferFormPage extends StatefulWidget {
   const OfferFormPage({
     required this.catalogue,
-    required this.branchLabel,
     required this.today,
     super.key,
   });
 
   final Catalogue catalogue;
 
-  /// "[clinic] – [branch]", as patients see it on the offer.
-  final String branchLabel;
   final DateTime today;
 
   @override
@@ -89,16 +86,12 @@ class _OfferFormPageState extends State<OfferFormPage> {
     ),
     body: BlocBuilder<OfferFormCubit, OfferFormState>(
       builder: (context, state) {
-        final colors = context.colors;
+        final hint = context.texts.label.copyWith(color: context.colors.muted);
         String? error(String field) => switch ((field, state.gapFor(field))) {
           (_, null) => null,
-          (OfferField.percent, _) => 'offers_error_percent'.tr(),
-          (OfferField.speciality, _) => 'offers_error_speciality'.tr(),
-          (OfferField.services, _) => 'offers_error_services'.tr(),
           (OfferField.text, OfferGap.length) => 'offers_error_text_length'.tr(),
-          (OfferField.text, _) => 'offers_error_text'.tr(),
           (OfferField.to, OfferGap.order) => 'offers_error_order'.tr(),
-          _ => 'offers_error_date'.tr(),
+          _ => 'offers_error_required'.tr(),
         };
         final speciality = widget.catalogue.speciality(
           state.specialityId ?? '',
@@ -153,14 +146,21 @@ class _OfferFormPageState extends State<OfferFormPage> {
                         ],
                       ),
                       if (state.other)
-                        AppTextField(
-                          label: 'offers_text'.tr(),
-                          controller: _text,
-                          required: true,
-                          maxLines: 3,
-                          hint: 'offers_text_hint'.tr(),
-                          errorText: error(OfferField.text),
-                          onChanged: _cubit.setText,
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          spacing: AppSpacing.s6,
+                          children: [
+                            AppTextField(
+                              label: 'offers_text'.tr(),
+                              controller: _text,
+                              required: true,
+                              maxLines: 3,
+                              hint: 'offers_text_example'.tr(),
+                              errorText: error(OfferField.text),
+                              onChanged: _cubit.setText,
+                            ),
+                            Text('offers_text_hint'.tr(), style: hint),
+                          ],
                         )
                       else if (speciality != null)
                         Column(
@@ -171,6 +171,7 @@ class _OfferFormPageState extends State<OfferFormPage> {
                               label: 'offers_services'.tr(),
                               required: true,
                             ),
+                            Text('offers_services_hint'.tr(), style: hint),
                             Semantics(
                               container: true,
                               label: 'offers_services'.tr(),
@@ -188,14 +189,7 @@ class _OfferFormPageState extends State<OfferFormPage> {
                               ),
                             ),
                             if (error(OfferField.services) case final e?)
-                              FieldError(e)
-                            else
-                              Text(
-                                'offers_services_hint'.tr(),
-                                style: context.texts.label.copyWith(
-                                  color: colors.muted,
-                                ),
-                              ),
+                              FieldError(e),
                           ],
                         ),
                       Column(
@@ -236,6 +230,7 @@ class _OfferFormPageState extends State<OfferFormPage> {
                             ],
                           ),
                           if (dateError != null) FieldError(dateError),
+                          Text('offers_dates_hint'.tr(), style: hint),
                         ],
                       ),
                     ],
@@ -245,18 +240,27 @@ class _OfferFormPageState extends State<OfferFormPage> {
                     title: 'offers_preview'.tr(),
                     children: [
                       OfferFormPreview(
-                        branchLabel: widget.branchLabel,
-                        title: state.other
-                            ? state.text.trim()
+                        department: speciality == null || state.other
+                            ? null
+                            : localName(context, speciality.name),
+                        name: state.other
+                            ? state.text.trim().isEmpty
+                                  ? 'offers_preview_text'.tr()
+                                  : state.text.trim()
+                            : state.serviceIds.isEmpty
+                            ? 'offers_preview_service'.tr()
                             : serviceNames(
                                 context,
                                 speciality,
                                 state.serviceIds,
                               ),
                         percent: state.percentValue,
+                        until: state.to,
                       ),
                     ],
                   ),
+                  const SizedBox(height: AppSpacing.cardGap),
+                  Text('offers_claims'.tr(), style: hint),
                 ],
               ),
             ),

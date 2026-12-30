@@ -2,8 +2,10 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:urclinic_clinic_app/core/design_system/app_spacing.dart';
+import 'package:urclinic_clinic_app/core/design_system/app_theme_context.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/app_button.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/header_layout.dart';
+import 'package:urclinic_clinic_app/core/design_system/widgets/language_card.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/nested_header.dart';
 import 'package:urclinic_clinic_app/features/branches/presentation/cubit/branch_cubit.dart';
 import 'package:urclinic_clinic_app/features/branches/presentation/cubit/branch_state.dart';
@@ -37,9 +39,18 @@ class SettingsPage extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsetsDirectional.fromSTEB(16, 18, 16, 24),
               children: [
+                Text(
+                  'settings_subtitle'.tr(),
+                  style: context.texts.body.copyWith(
+                    color: context.colors.inkSoft,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.cardGap),
                 SettingsAccountSection(email: email),
                 const SizedBox(height: AppSpacing.cardGap),
                 const SettingsPasswordSection(),
+                const SizedBox(height: AppSpacing.cardGap),
+                const LanguageCard(),
                 ...SettingsBranchRequests.sections(context, state),
                 const SizedBox(height: AppSpacing.s14),
                 AppButton(

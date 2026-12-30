@@ -295,6 +295,8 @@ final class WorkspaceRemoteDataSource {
         ...history.requests,
       ]),
       incomplete: history.incomplete,
+      places: history.places,
+      contact: history.contact,
     );
   }
 
@@ -477,6 +479,8 @@ final class WorkspaceRemoteDataSource {
         adHistories: AdRequestModel.histories(
           body['adRequests'],
           rows.map((row) => row.id.toString()),
+          places: body['adPlaces'],
+          contact: body['advertContact'],
         ),
         blankProfile: blank,
       );

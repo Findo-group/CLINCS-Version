@@ -1,4 +1,14 @@
 {
+  "advertContact": { "whatsapp": "50000000", "email": "ads@example.test" },
+  "adPlaces": [
+    { "type": "banner", "slot": 1, "from": "2026-12-21", "to": "2026-12-27" },
+    { "type": "banner", "slot": 2, "from": "2026-12-21", "to": "2026-12-27" },
+    { "type": "banner", "slot": 3, "from": "2026-12-21", "to": "2026-12-27" },
+    { "type": "banner", "slot": 4, "from": "2026-12-21", "to": "2026-12-27" },
+    { "type": "banner", "slot": 5, "from": "2026-12-21", "to": "2026-12-27" },
+    { "type": "banner", "slot": 6, "from": "2026-12-21", "to": "2026-12-27" },
+    { "type": "banner", "slot": 7, "from": "2026-12-21", "to": "2026-12-27" }
+  ],
   "branches": {
     "hawalli": {
       "offers": [
@@ -42,6 +52,7 @@
       "ads": [
         {
           "id": "ad-most",
+          "requestedOn": "2026-12-01",
           "type": "most_searched",
           "start": "2026-12-13",
           "weeks": 2,
@@ -49,6 +60,7 @@
         },
         {
           "id": "ad-banner-booked",
+          "requestedOn": "2026-10-25",
           "type": "banner",
           "start": "2026-11-01",
           "weeks": 1,
@@ -58,6 +70,7 @@
         },
         {
           "id": "ad-banner-declined",
+          "requestedOn": "2026-10-10",
           "type": "banner",
           "start": "2026-10-20",
           "weeks": 2,

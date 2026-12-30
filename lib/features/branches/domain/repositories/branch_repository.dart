@@ -18,8 +18,8 @@ abstract interface class BranchRepository {
   /// «أرسل طلب الحذف» (R41, R52): the branch works until the admin agrees.
   Future<Result<Branch>> requestDelete(String branchId);
 
-  /// «إلغاء الطلب»: while it is open and after approval, until the last
-  /// visit (R41).
+  /// «إلغاء الطلب» while it is open. An approved delete is called off with
+  /// [requestRestore] until the last visit (R41).
   Future<Result<Branch>> cancelDelete(String branchId);
 
   /// «حفظ اسم العيادة»: the bilingual name on every branch's header (R35).
