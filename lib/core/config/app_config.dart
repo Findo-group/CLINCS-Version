@@ -2,7 +2,7 @@
 /// `--dart-define-from-file=env/<env>.json`.
 abstract final class AppConfig {
   static const appEnv = String.fromEnvironment('APP_ENV', defaultValue: 'prod');
-  static const _productionUrl = 'https://clinics.findosystem.com/v1/clinic';
+  static const _productionUrl = 'https://api.urclinicapp.com/v1/clinic';
   static final baseUrl = const String.fromEnvironment(
     'BASE_URL',
     defaultValue: isProd ? _productionUrl : '',

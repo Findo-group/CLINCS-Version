@@ -1,4 +1,4 @@
 {
   "APP_ENV": "prod",
-  "BASE_URL": "https://clinics.findosystem.com/v1/clinic"
+  "BASE_URL": "https://api.urclinicapp.com/v1/clinic"
 }
