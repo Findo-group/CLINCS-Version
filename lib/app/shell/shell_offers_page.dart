@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:urclinic_clinic_app/app/router/app_routes.dart';
+import 'package:urclinic_clinic_app/app/shell/branch_scope.dart';
 import 'package:urclinic_clinic_app/app/shell/shell_header.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/app_toast.dart';
 import 'package:urclinic_clinic_app/core/di/service_locator.dart';
@@ -18,28 +19,34 @@ import 'package:urclinic_clinic_app/features/offers/presentation/offer_form/cubi
 import 'package:urclinic_clinic_app/features/offers/presentation/offer_form/pages/offer_form_args.dart';
 import 'package:urclinic_clinic_app/features/offers/presentation/offer_form/pages/offer_form_page.dart';
 import 'package:urclinic_clinic_app/features/offers/presentation/offers/cubit/offers_cubit.dart';
+import 'package:urclinic_clinic_app/features/offers/presentation/offers/cubit/offers_state.dart';
 import 'package:urclinic_clinic_app/features/offers/presentation/offers/pages/offers_page.dart';
 
-/// «العروض» under the selected branch's name; the form and «اطلب إعلان»
-/// open inside the More tab.
-class ShellOffersPage extends StatefulWidget {
+/// «العروض» for the branch chosen in its own bar; the form and «اطلب
+/// إعلان» open inside the More tab, on that branch.
+class ShellOffersPage extends StatelessWidget {
   const ShellOffersPage({super.key});
 
-  @override
-  State<ShellOffersPage> createState() => _ShellOffersPageState();
-}
-
-class _ShellOffersPageState extends State<ShellOffersPage> {
   static const _base = '${AppRoutes.more}/${AppRoutes.offers}';
 
   @override
-  void initState() {
-    super.initState();
-    unawaited(context.read<OffersCubit>().open());
-  }
+  Widget build(BuildContext context) => BranchScope(
+    provide: (child) => BlocProvider<OffersCubit>(
+      create: (_) => OffersCubit(sl(), sl(), sl()),
+      child: child,
+    ),
+    load: (context, branchId, opening) =>
+        context.read<OffersCubit>().load(branchId, refresh: opening),
+    // Every change to an offer waits for «حدّث وانشر» (R31).
+    listen: (child, _) => BlocListener<OffersCubit, OffersState>(
+      listenWhen: (before, now) => before.drafts != now.drafts,
+      listener: (context, _) => context.read<BranchCubit>().markChanged(),
+      child: child,
+    ),
+    builder: _page,
+  );
 
-  @override
-  Widget build(BuildContext context) {
+  Widget _page(BuildContext context, Widget branchBar) {
     final cubit = context.read<OffersCubit>();
     Future<void> open(Offer? offer) async {
       final branchId = cubit.state.branchId;
@@ -64,9 +71,13 @@ class _ShellOffersPageState extends State<ShellOffersPage> {
         context,
         context.watch<BranchCubit>().state,
       ),
+      top: branchBar,
       onNew: () => open(null),
       onEdit: open,
-      onRequestAd: () => context.push('$_base/${AppRoutes.adRequest}'),
+      onRequestAd: () => context.push(
+        '$_base/${AppRoutes.adRequest}',
+        extra: cubit.state.branchId,
+      ),
       onRetry: context.read<BranchCubit>().state.selectedId == null
           ? context.read<BranchCubit>().load
           : null,
@@ -88,9 +99,10 @@ class ShellOfferFormPage extends StatelessWidget {
     ),
     child: OfferFormPage(
       catalogue: args.catalogue,
+      // The branch the offer is for, not the header's.
       branchLabel: ShellHeader.labelOf(
         context,
-        context.watch<BranchCubit>().state,
+        context.watch<BranchCubit>().state.copyWith(selectedId: args.branchId),
       ),
       today: dateOnly(sl<Clock>().now()),
     ),
@@ -103,9 +115,11 @@ class ShellAdRequestPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final branchId = context.select(
-      (BranchCubit cubit) => cubit.state.selectedId,
-    );
+    // «اطلب إعلان» opens for the branch its page was on.
+    final extra = GoRouterState.of(context).extra;
+    final branchId = extra is String
+        ? extra
+        : context.select((BranchCubit cubit) => cubit.state.selectedId);
     return BlocProvider(
       key: ValueKey(branchId),
       create: (_) {

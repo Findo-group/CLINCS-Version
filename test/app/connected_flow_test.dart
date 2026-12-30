@@ -13,6 +13,7 @@ import 'package:urclinic_clinic_app/core/design_system/widgets/app_button.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/app_header.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/app_tab_bar.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/app_text_field.dart';
+import 'package:urclinic_clinic_app/core/design_system/widgets/picker_field.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/skeleton.dart';
 import 'package:urclinic_clinic_app/core/di/service_locator.dart';
 import 'package:urclinic_clinic_app/core/network/api_session.dart';
@@ -839,8 +840,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('No patient with this name or number'), findsOneWidget);
 
-    sl<BranchCubit>().select('2');
+    // The page's own bar: the app's branch stays on the first one.
+    await tester.tap(find.byType(PickerField));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Example Clinic – Second branch').last);
+    await tester.pumpAndSettle();
+    expect(sl<BranchCubit>().state.selectedId, '1');
     expect(find.text('No patients yet'), findsOneWidget);
     expect(tester.widget<TextField>(field).controller?.text, isEmpty);
     expect(adapter.paths, ['/bootstrap', '/bootstrap']);

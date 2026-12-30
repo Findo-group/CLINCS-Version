@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 import 'package:urclinic_clinic_app/app/app.dart';
@@ -145,7 +146,9 @@ void main() {
     await tap(tester, logoButton);
 
     expect(gallery.requests, [ImageSource.gallery, ImageSource.gallery]);
-    expect(sl<ProfileCubit>().state.data?.branchLogo?.id, 'branch-logo.png');
+    // The page has its own cubit.
+    final cubit = tester.element(find.byType(ProfilePage)).read<ProfileCubit>();
+    expect(cubit.state.data?.branchLogo?.id, 'branch-logo.png');
     expect(find.text('تم رفع الشعار.'), findsOneWidget);
   });
 

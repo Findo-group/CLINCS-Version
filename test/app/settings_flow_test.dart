@@ -287,7 +287,8 @@ void main() {
     expect(find.text('اكتب اسم العيادة بالعربي'), findsNothing);
     await tap(tester, find.text('حفظ اسم العيادة'));
     expect(sl<BranchCubit>().state.clinicName!.ar, 'مجمع النور');
-    expect(find.text('مجمع النور – حولي'), findsOneWidget);
+    // The page's subtitle and its branch bar.
+    expect(find.text('مجمع النور – حولي'), findsNWidgets(2));
   });
 
   testWidgets('the password: every field, a match, then it changes', (

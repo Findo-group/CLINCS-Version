@@ -5,6 +5,7 @@ import 'package:urclinic_clinic_app/app/router/auth_routes.dart';
 import 'package:urclinic_clinic_app/app/router/route_policies.dart';
 import 'package:urclinic_clinic_app/app/router/stream_listenable.dart';
 import 'package:urclinic_clinic_app/app/shell/shell_all_appointments_page.dart';
+import 'package:urclinic_clinic_app/app/shell/shell_attendance_page.dart';
 import 'package:urclinic_clinic_app/app/shell/shell_doctors_page.dart';
 import 'package:urclinic_clinic_app/app/shell/shell_emergency_page.dart';
 import 'package:urclinic_clinic_app/app/shell/shell_header.dart';
@@ -19,12 +20,9 @@ import 'package:urclinic_clinic_app/app/shell/shell_settings_page.dart';
 import 'package:urclinic_clinic_app/app/shell/shell_today_page.dart';
 import 'package:urclinic_clinic_app/app/shell/tab_shell.dart';
 import 'package:urclinic_clinic_app/app/shell/tab_switcher.dart';
-import 'package:urclinic_clinic_app/core/di/service_locator.dart';
-import 'package:urclinic_clinic_app/core/time/clock.dart';
 import 'package:urclinic_clinic_app/features/auth/presentation/session/session_cubit.dart';
 import 'package:urclinic_clinic_app/features/doctors/presentation/doctor_form/pages/doctor_form_args.dart';
 import 'package:urclinic_clinic_app/features/offers/presentation/offer_form/pages/offer_form_args.dart';
-import 'package:urclinic_clinic_app/features/today/presentation/pages/attendance_page.dart';
 
 /// The app's routes. The four tabs are branches of one
 /// `StatefulShellRoute`, so each tab keeps its place and scroll when the
@@ -88,7 +86,7 @@ GoRouter buildAppRouter({required SessionCubit session, Listenable? refresh}) =>
 /// Opened from the counter on Today and from «المزيد».
 final _attendance = GoRoute(
   path: AppRoutes.attendance,
-  builder: (context, state) => AttendancePage(now: sl<Clock>().now),
+  builder: (context, state) => const ShellAttendancePage(),
 );
 
 final _allAppointments = GoRoute(
@@ -111,9 +109,9 @@ GoRoute _doctors(String parent, {bool returnAfterAdding = false}) => GoRoute(
   ],
 );
 
-GoRoute _times() => GoRoute(
+GoRoute _times({bool inFlow = false}) => GoRoute(
   path: AppRoutes.times,
-  builder: (context, state) => const ShellTimesPage(),
+  builder: (context, state) => ShellTimesPage(inFlow: inFlow),
 );
 
 /// One main tab: its page under the shared header, and the pages it opens.
@@ -152,7 +150,7 @@ StatefulShellBranch _tab(
           ),
           routes: [
             _doctors('$root/${AppRoutes.newBranch}', returnAfterAdding: true),
-            _times(),
+            _times(inFlow: true),
           ],
         ),
       ],

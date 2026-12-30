@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:urclinic_clinic_app/core/error/failure.dart';
 import 'package:urclinic_clinic_app/core/result/result.dart';
@@ -14,10 +16,75 @@ import 'package:urclinic_clinic_app/features/branches/presentation/cubit/branch_
 /// ASSUMPTION(design): the choice lives in memory and starts on the first
 /// branch that is not deleted (STATUS D-016).
 class BranchCubit extends Cubit<BranchState> {
-  BranchCubit(this._repository) : super(const BranchState());
+  BranchCubit(this._repository, {BranchState? initial})
+    : super(initial ?? const BranchState());
 
   final BranchRepository _repository;
   int _loadRevision = 0;
+
+  BranchCubit? _parent;
+
+  /// A cubit on the same branches for a page that picks its own, starting
+  /// as this one is. What it picks stays on that page; what it changes on a
+  /// branch (a publish, a request, an edit) is shared, so this cubit
+  /// follows it at once.
+  BranchCubit forPage() {
+    final page = BranchCubit(_repository, initial: state).._parent = this;
+    // The clinic's name and the branches follow the app's own cubit.
+    page._parentSub = stream.listen(page._follow);
+    return page;
+  }
+
+  StreamSubscription<BranchState>? _parentSub;
+
+  void _follow(BranchState parent) {
+    if (isClosed || parent.status != LoadStatus.ready) return;
+    final sameBranches = _same(parent.branches, state.branches);
+    if (sameBranches && parent.clinicName == state.clinicName) return;
+    emit(
+      state.copyWith(
+        clinicName: parent.clinicName,
+        branches: sameBranches ? null : parent.branches,
+      ),
+    );
+  }
+
+  @override
+  Future<void> close() async {
+    await _parentSub?.cancel();
+    return super.close();
+  }
+
+  @override
+  void onChange(Change<BranchState> change) {
+    super.onChange(change);
+    final parent = _parent;
+    final next = change.nextState;
+    if (parent == null || parent.isClosed || next.status != LoadStatus.ready) {
+      return;
+    }
+    parent._adopt(next.branches, next.clinicName);
+  }
+
+  void _adopt(List<Branch> branches, LocalizedName? clinicName) {
+    if (state.status != LoadStatus.ready) return;
+    final sameBranches = _same(branches, state.branches);
+    if (sameBranches && clinicName == state.clinicName) return;
+    emit(
+      state.copyWith(
+        branches: sameBranches ? null : branches,
+        clinicName: clinicName,
+      ),
+    );
+  }
+
+  static bool _same(List<Branch> a, List<Branch> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
 
   Future<void> load() async {
     final revision = ++_loadRevision;

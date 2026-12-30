@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:urclinic_clinic_app/app/app.dart';
+import 'package:urclinic_clinic_app/core/design_system/widgets/app_header.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/app_tab_bar.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/month_calendar.dart';
+import 'package:urclinic_clinic_app/core/design_system/widgets/picker_field.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/status_badge.dart';
 import 'package:urclinic_clinic_app/core/di/service_locator.dart';
 import 'package:urclinic_clinic_app/core/l10n/app_locales.dart';
@@ -154,6 +156,30 @@ void main() {
     });
   });
 
+  group('the branch bar', () {
+    testWidgets('every page of «المزيد» has one, and the list has none', (
+      tester,
+    ) async {
+      await start(tester);
+      expect(find.byType(PickerField), findsNothing);
+      for (final page in [
+        'الحضور',
+        'المرضى',
+        'كل المواعيد',
+        'التخصصات والأطباء',
+        'أوقات المواعيد',
+        'ملف العيادة',
+        'العروض',
+        'الإعدادات',
+      ]) {
+        await tap(tester, find.text(page));
+        expect(find.byType(PickerField), findsOneWidget, reason: page);
+        // The tab brings the list back.
+        await tap(tester, tab('المزيد'));
+      }
+    });
+  });
+
   group('Patients', () {
     Future<void> open(WidgetTester tester) async {
       await start(tester);
@@ -168,6 +194,38 @@ void main() {
       expect(find.text('ابحث باسم المريض أو رقم التلفون'), findsOneWidget);
       expect(find.text('أحمد البلوشي'), findsOneWidget);
       expect(find.text('عدد المواعيد'), findsWidgets);
+    });
+
+    testWidgets('the branch bar changes this page only', (tester) async {
+      await open(tester);
+      const hawalli = 'عيادة النور للأسنان – حولي';
+      const jahra = 'عيادة النور للأسنان – الجهراء';
+      expect(inPage<PatientsPage>('٢١ مريض'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(PickerField),
+          matching: find.text(hawalli),
+        ),
+        findsOneWidget,
+      );
+
+      await tap(tester, find.byType(PickerField));
+      await tap(tester, find.text(jahra).last);
+      expect(
+        find.descendant(
+          of: find.byType(PickerField),
+          matching: find.text(jahra),
+        ),
+        findsOneWidget,
+      );
+      expect(inPage<PatientsPage>('٢١ مريض'), findsNothing);
+
+      // The app's own branch did not move.
+      await tap(tester, tab('اليوم'));
+      expect(
+        tester.widget<AppHeader>(find.byType(AppHeader)).branchName,
+        hawalli,
+      );
     });
 
     testWidgets('a dependant shows who they depend on', (tester) async {

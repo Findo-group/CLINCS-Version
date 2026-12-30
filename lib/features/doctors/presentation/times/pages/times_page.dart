@@ -9,6 +9,7 @@ import 'package:urclinic_clinic_app/core/design_system/widgets/app_toast.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/empty_state.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/header_layout.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/nested_header.dart';
+import 'package:urclinic_clinic_app/core/design_system/widgets/page_top.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/skeleton.dart';
 import 'package:urclinic_clinic_app/core/l10n/failure_l10n.dart';
 import 'package:urclinic_clinic_app/core/state/load_status.dart';
@@ -25,36 +26,42 @@ import 'package:urclinic_clinic_app/features/doctors/presentation/times/widgets/
 /// «أوقات المواعيد» (canvas Times, R21, R22): pick a doctor, then edit
 /// their weekly starts and their leave.
 class TimesPage extends StatelessWidget {
-  const TimesPage({required this.subtitle, super.key});
+  const TimesPage({required this.subtitle, this.top, super.key});
 
   /// "[clinic] – [branch]".
   final String subtitle;
 
+  /// The branch bar, drawn first.
+  final Widget? top;
+
   @override
   Widget build(BuildContext context) => HeaderLayout(
     header: NestedHeader(title: 'more_times_title'.tr(), subtitle: subtitle),
-    body: BlocConsumer<TimesCubit, TimesState>(
-      listenWhen: (a, b) => b.saveFailure != null && a.saveFailure == null,
-      listener: (context, state) =>
-          AppToast.show(context, message: state.saveFailure.messageOrUnknown),
-      builder: (context, state) => switch (state.status) {
-        LoadStatus.loading => const Padding(
-          padding: EdgeInsets.all(AppSpacing.screenGutter),
-          child: SkeletonList(),
-        ),
-        LoadStatus.failure => ListView(
-          padding: const EdgeInsets.all(AppSpacing.screenGutter),
-          children: [
-            EmptyState(
-              icon: AppIcons.alert,
-              title: state.failure.messageOrUnknown,
-              actionLabel: 'common_retry'.tr(),
-              onAction: () => context.read<TimesCubit>().retry(),
-            ),
-          ],
-        ),
-        LoadStatus.ready => _Ready(state: state),
-      },
+    body: PageTop(
+      top: top,
+      child: BlocConsumer<TimesCubit, TimesState>(
+        listenWhen: (a, b) => b.saveFailure != null && a.saveFailure == null,
+        listener: (context, state) =>
+            AppToast.show(context, message: state.saveFailure.messageOrUnknown),
+        builder: (context, state) => switch (state.status) {
+          LoadStatus.loading => const Padding(
+            padding: EdgeInsets.all(AppSpacing.screenGutter),
+            child: SkeletonList(),
+          ),
+          LoadStatus.failure => ListView(
+            padding: const EdgeInsets.all(AppSpacing.screenGutter),
+            children: [
+              EmptyState(
+                icon: AppIcons.alert,
+                title: state.failure.messageOrUnknown,
+                actionLabel: 'common_retry'.tr(),
+                onAction: () => context.read<TimesCubit>().retry(),
+              ),
+            ],
+          ),
+          LoadStatus.ready => _Ready(state: state),
+        },
+      ),
     ),
   );
 }

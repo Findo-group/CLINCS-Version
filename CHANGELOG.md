@@ -6,6 +6,8 @@ follow SemVer 0.x until the first store release.
 ## [Unreleased]
 
 ### Changed
+- The eight inner pages of «المزيد» have the demo's «الفرع» bar: the choice changes
+  only the open page, not the header, Today or Schedule (ADR 0022).
 - The sheets that open from a time follow the demo: «موعد #N» with the facts
   list and the medical file, the cancel reason inside the same sheet (only for
   an appointment still to come), «حجز بالتلفون» and «وقت مسكّر» with «فتح الوقت».

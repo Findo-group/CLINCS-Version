@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:urclinic_clinic_app/app/router/app_routes.dart';
 import 'package:urclinic_clinic_app/app/shell/shell_header.dart';
 import 'package:urclinic_clinic_app/app/shell/shell_schedule_page.dart';
+import 'package:urclinic_clinic_app/core/design_system/widgets/picker_field.dart';
 import 'package:urclinic_clinic_app/core/di/service_locator.dart';
 import 'package:urclinic_clinic_app/core/l10n/app_locales.dart';
 import 'package:urclinic_clinic_app/core/result/result.dart';
@@ -16,7 +17,6 @@ import 'package:urclinic_clinic_app/features/branches/presentation/cubit/branch_
 import 'package:urclinic_clinic_app/features/notifications/presentation/cubit/notifications_cubit.dart';
 import 'package:urclinic_clinic_app/features/schedule/presentation/cubit/schedule_cubit.dart';
 import 'package:urclinic_clinic_app/features/schedule/presentation/widgets/phone_booking_sheet.dart';
-import 'package:urclinic_clinic_app/features/schedule/presentation/widgets/schedule_parts.dart';
 import 'package:urclinic_clinic_app/features/today/presentation/cubit/today_cubit.dart';
 
 import '../helpers/golden.dart';

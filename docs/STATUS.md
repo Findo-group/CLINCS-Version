@@ -161,3 +161,5 @@ Data column: `mock` → `connected` → `confirmed` (endpoint confirmed by the b
 | D-098 | Schedule: the date and the doctor open in a bottom sheet (calendar; list with search) | The demo opens them as lists inside the page; same content and choices | Owner asks for the inline lists |
 | D-099 | Schedule: a day whose availability the contract cannot confirm keeps its line «التوفّر للحجز غير مؤكّد» and the «غير مؤكّد» tiles | A real state the demo does not draw (decision د٣) | Owner decides |
 | D-100 | Schedule: a start with several bookings shows one tile per start, not one per booking as the demo does | Not changed in this pass; the capacity word «متاح N» shows the room left | Owner asks for it |
+| D-101 | «المزيد» inner pages choose their own branch (ADR 0022); the page keeps its own cubits and the choice is dropped when it closes | Owner request, as in the demo | Owner decides otherwise |
+| D-102 | «الحضور» and «كل المواعيد» opened from Today's counters also show the bar (one route for both entries) | Same page, same behaviour | Owner asks for it only under «المزيد» |

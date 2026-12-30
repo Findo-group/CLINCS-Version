@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:urclinic_clinic_app/app/app.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/app_tab_bar.dart';
+import 'package:urclinic_clinic_app/core/design_system/widgets/picker_field.dart';
 import 'package:urclinic_clinic_app/core/di/service_locator.dart';
 import 'package:urclinic_clinic_app/core/l10n/app_locales.dart';
 import 'package:urclinic_clinic_app/features/branches/presentation/cubit/branch_cubit.dart';
 import 'package:urclinic_clinic_app/features/schedule/presentation/pages/schedule_page.dart';
 import 'package:urclinic_clinic_app/features/schedule/presentation/widgets/phone_booking_sheet.dart';
-import 'package:urclinic_clinic_app/features/schedule/presentation/widgets/schedule_parts.dart';
 
 import '../helpers/auth_fakes.dart';
 import '../helpers/pump_app.dart';

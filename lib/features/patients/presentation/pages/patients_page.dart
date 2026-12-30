@@ -21,10 +21,18 @@ import 'package:urclinic_clinic_app/features/patients/presentation/widgets/patie
 /// «المرضى» (canvas Patients, R58): everyone who booked through the app at
 /// the branch, by name, with a search by name or phone. Read only.
 class PatientsPage extends StatefulWidget {
-  const PatientsPage({required this.subtitle, this.onRetry, super.key});
+  const PatientsPage({
+    required this.subtitle,
+    this.top,
+    this.onRetry,
+    super.key,
+  });
 
   /// "[clinic] – [branch]".
   final String subtitle;
+
+  /// The branch bar, drawn first.
+  final Widget? top;
   final VoidCallback? onRetry;
 
   @override
@@ -44,26 +52,33 @@ class _PatientsPageState extends State<PatientsPage> {
       title: 'patients_title'.tr(),
       subtitle: widget.subtitle,
     ),
-    body: BlocBuilder<PatientsCubit, PatientsState>(
-      builder: (context, state) => switch (state.status) {
-        LoadStatus.loading => const Padding(
-          padding: EdgeInsets.all(AppSpacing.screenGutter),
-          child: SkeletonList(),
-        ),
-        LoadStatus.failure => ListView(
-          padding: const EdgeInsets.all(AppSpacing.screenGutter),
-          children: [
-            EmptyState(
-              icon: AppIcons.alert,
-              title: state.failure.messageOrUnknown,
-              actionLabel: 'common_retry'.tr(),
-              onAction: widget.onRetry ?? context.read<PatientsCubit>().retry,
-            ),
-          ],
-        ),
-        LoadStatus.ready => _Ready(state: state),
-      },
+    body: Column(
+      children: [
+        ?widget.top,
+        Expanded(child: _body()),
+      ],
     ),
+  );
+
+  Widget _body() => BlocBuilder<PatientsCubit, PatientsState>(
+    builder: (context, state) => switch (state.status) {
+      LoadStatus.loading => const Padding(
+        padding: EdgeInsets.all(AppSpacing.screenGutter),
+        child: SkeletonList(),
+      ),
+      LoadStatus.failure => ListView(
+        padding: const EdgeInsets.all(AppSpacing.screenGutter),
+        children: [
+          EmptyState(
+            icon: AppIcons.alert,
+            title: state.failure.messageOrUnknown,
+            actionLabel: 'common_retry'.tr(),
+            onAction: widget.onRetry ?? context.read<PatientsCubit>().retry,
+          ),
+        ],
+      ),
+      LoadStatus.ready => _Ready(state: state),
+    },
   );
 }
 

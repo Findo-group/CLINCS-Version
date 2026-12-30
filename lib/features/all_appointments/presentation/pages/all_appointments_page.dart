@@ -11,6 +11,7 @@ import 'package:urclinic_clinic_app/core/design_system/widgets/app_text_field.da
 import 'package:urclinic_clinic_app/core/design_system/widgets/empty_state.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/header_layout.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/nested_header.dart';
+import 'package:urclinic_clinic_app/core/design_system/widgets/page_top.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/segmented_control.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/skeleton.dart';
 import 'package:urclinic_clinic_app/core/l10n/failure_l10n.dart';
@@ -29,10 +30,18 @@ import 'package:urclinic_clinic_app/features/schedule/presentation/widgets/sched
 /// filtered by speciality and doctor. Read only, except that a closed
 /// time can be opened.
 class AllAppointmentsPage extends StatefulWidget {
-  const AllAppointmentsPage({required this.subtitle, this.onRetry, super.key});
+  const AllAppointmentsPage({
+    required this.subtitle,
+    this.top,
+    this.onRetry,
+    super.key,
+  });
 
   /// "[clinic] – [branch]".
   final String subtitle;
+
+  /// The branch bar, drawn first.
+  final Widget? top;
   final VoidCallback? onRetry;
 
   @override
@@ -52,10 +61,13 @@ class _AllAppointmentsPageState extends State<AllAppointmentsPage> {
       title: 'shell_all_appointments'.tr(),
       subtitle: widget.subtitle,
     ),
-    body: BlocBuilder<AllAppointmentsCubit, AllAppointmentsState>(
-      builder: (context, state) => _Content(
-        state: state,
-        onRetry: widget.onRetry ?? context.read<AllAppointmentsCubit>().retry,
+    body: PageTop(
+      top: widget.top,
+      child: BlocBuilder<AllAppointmentsCubit, AllAppointmentsState>(
+        builder: (context, state) => _Content(
+          state: state,
+          onRetry: widget.onRetry ?? context.read<AllAppointmentsCubit>().retry,
+        ),
       ),
     ),
   );

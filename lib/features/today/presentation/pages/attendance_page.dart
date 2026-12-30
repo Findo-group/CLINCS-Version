@@ -10,6 +10,7 @@ import 'package:urclinic_clinic_app/core/design_system/widgets/empty_state.dart'
 import 'package:urclinic_clinic_app/core/design_system/widgets/grouped_card.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/header_layout.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/nested_header.dart';
+import 'package:urclinic_clinic_app/core/design_system/widgets/page_top.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/segmented_control.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/skeleton.dart';
 import 'package:urclinic_clinic_app/core/l10n/failure_l10n.dart';
@@ -25,9 +26,12 @@ enum AttendanceTab { pending, all }
 /// «الحضور» (canvas Attendance): what still needs marking, or every
 /// appointment today. Opened from the counter and from "Continue".
 class AttendancePage extends StatefulWidget {
-  const AttendancePage({required this.now, super.key});
+  const AttendancePage({required this.now, this.top, super.key});
 
   final DateTime Function() now;
+
+  /// The branch bar, drawn first.
+  final Widget? top;
 
   @override
   State<AttendancePage> createState() => _AttendancePageState();
@@ -54,25 +58,28 @@ class _AttendancePageState extends State<AttendancePage> {
           namedArgs: {'date': format.date(now, withWeekday: true)},
         ),
       ),
-      body: BlocBuilder<TodayCubit, TodayState>(
-        builder: (context, state) => switch (state.status) {
-          LoadStatus.loading => const Padding(
-            padding: EdgeInsets.all(AppSpacing.s16),
-            child: SkeletonList(),
-          ),
-          LoadStatus.failure => ListView(
-            padding: const EdgeInsets.all(AppSpacing.s16),
-            children: [
-              EmptyState(
-                icon: AppIcons.alert,
-                title: state.failure.messageOrUnknown,
-                actionLabel: 'common_retry'.tr(),
-                onAction: () => context.read<TodayCubit>().retry(),
-              ),
-            ],
-          ),
-          LoadStatus.ready => _list(context, state, widget.now(), format),
-        },
+      body: PageTop(
+        top: widget.top,
+        child: BlocBuilder<TodayCubit, TodayState>(
+          builder: (context, state) => switch (state.status) {
+            LoadStatus.loading => const Padding(
+              padding: EdgeInsets.all(AppSpacing.s16),
+              child: SkeletonList(),
+            ),
+            LoadStatus.failure => ListView(
+              padding: const EdgeInsets.all(AppSpacing.s16),
+              children: [
+                EmptyState(
+                  icon: AppIcons.alert,
+                  title: state.failure.messageOrUnknown,
+                  actionLabel: 'common_retry'.tr(),
+                  onAction: () => context.read<TodayCubit>().retry(),
+                ),
+              ],
+            ),
+            LoadStatus.ready => _list(context, state, widget.now(), format),
+          },
+        ),
       ),
     );
   }

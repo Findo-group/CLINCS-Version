@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:urclinic_clinic_app/app/router/app_routes.dart';
+import 'package:urclinic_clinic_app/app/shell/branch_scope.dart';
 import 'package:urclinic_clinic_app/app/shell/shell_header.dart';
 import 'package:urclinic_clinic_app/core/di/service_locator.dart';
 import 'package:urclinic_clinic_app/features/appointments/domain/entities/catalogue.dart';
@@ -11,7 +12,11 @@ import 'package:urclinic_clinic_app/features/doctors/presentation/delete_doctor/
 import 'package:urclinic_clinic_app/features/doctors/presentation/doctor_form/cubit/doctor_form_cubit.dart';
 import 'package:urclinic_clinic_app/features/doctors/presentation/doctor_form/pages/doctor_form_args.dart';
 import 'package:urclinic_clinic_app/features/doctors/presentation/doctor_form/pages/doctor_form_page.dart';
+import 'package:urclinic_clinic_app/features/doctors/presentation/doctors/cubit/doctors_cubit.dart';
+import 'package:urclinic_clinic_app/features/doctors/presentation/doctors/cubit/doctors_state.dart';
 import 'package:urclinic_clinic_app/features/doctors/presentation/doctors/pages/doctors_page.dart';
+import 'package:urclinic_clinic_app/features/doctors/presentation/times/cubit/times_cubit.dart';
+import 'package:urclinic_clinic_app/features/doctors/presentation/times/cubit/times_state.dart';
 import 'package:urclinic_clinic_app/features/doctors/presentation/times/pages/times_page.dart';
 
 /// «التخصصات والأطباء» under the selected branch's name. «ملف الطبيب»
@@ -30,17 +35,54 @@ class ShellDoctorsPage extends StatelessWidget {
   final bool returnAfterAdding;
 
   @override
-  Widget build(BuildContext context) => DoctorsPage(
+  Widget build(BuildContext context) =>
+      returnAfterAdding ? _flow(context) : _scoped(context);
+
+  /// The new-branch steps work on the one branch being built, with the
+  /// app's own cubits: no bar, no branch of its own.
+  Widget _flow(BuildContext context) => DoctorsPage(
     subtitle: ShellHeader.labelOf(context, context.watch<BranchCubit>().state),
     openForm: (args) => context.push<DoctorProfile>(formPath, extra: args),
-    onDoctorAdded: returnAfterAdding
-        ? () {
-            if (ModalRoute.isCurrentOf(context) == true) {
-              Navigator.of(context).pop();
-            }
-          }
-        : null,
+    onDoctorAdded: () {
+      if (ModalRoute.isCurrentOf(context) == true) Navigator.of(context).pop();
+    },
     deleteCubit: () => sl<DeleteDoctorCubit>(),
+  );
+
+  Widget _scoped(BuildContext context) => BranchScope(
+    // «ملف العيادة» sends here for its own branch.
+    initialBranchId: GoRouterState.of(context).extra is String
+        ? GoRouterState.of(context).extra! as String
+        : null,
+    provide: (child) => BlocProvider<DoctorsCubit>(
+      create: (_) => DoctorsCubit(sl()),
+      child: child,
+    ),
+    load: (context, branchId, _) => context.read<DoctorsCubit>().load(branchId),
+    listen: (child, refreshApp) => MultiBlocListener(
+      listeners: [
+        // An addition or an edit waits for «حدّث وانشر» (R71).
+        BlocListener<DoctorsCubit, DoctorsState>(
+          listenWhen: (before, now) => before.drafts != now.drafts,
+          listener: (context, _) => context.read<BranchCubit>().markChanged(),
+        ),
+        // Doctors, specialities or bookings changed: every view reloads.
+        BlocListener<DoctorsCubit, DoctorsState>(
+          listenWhen: (before, now) => before.revision != now.revision,
+          listener: (_, _) => refreshApp(),
+        ),
+      ],
+      child: child,
+    ),
+    builder: (context, branchBar) => DoctorsPage(
+      subtitle: ShellHeader.labelOf(
+        context,
+        context.watch<BranchCubit>().state,
+      ),
+      top: branchBar,
+      openForm: (args) => context.push<DoctorProfile>(formPath, extra: args),
+      deleteCubit: () => sl<DeleteDoctorCubit>(),
+    ),
   );
 }
 
@@ -74,12 +116,48 @@ class ShellDoctorFormPage extends StatelessWidget {
   );
 }
 
-/// «أوقات المواعيد» under the selected branch's name.
+/// «أوقات المواعيد» for the branch chosen in its own bar.
 class ShellTimesPage extends StatelessWidget {
-  const ShellTimesPage({super.key});
+  const ShellTimesPage({this.inFlow = false, super.key});
+
+  /// The new-branch steps work on one branch: no bar.
+  final bool inFlow;
 
   @override
-  Widget build(BuildContext context) => TimesPage(
+  Widget build(BuildContext context) =>
+      inFlow ? _flow(context) : _scoped(context);
+
+  /// The new-branch steps use the app's own cubits: no bar.
+  Widget _flow(BuildContext context) => TimesPage(
     subtitle: ShellHeader.labelOf(context, context.watch<BranchCubit>().state),
+  );
+
+  Widget _scoped(BuildContext context) => BranchScope(
+    provide: (child) => BlocProvider<TimesCubit>(
+      create: (_) => TimesCubit(sl(), sl(), sl()),
+      child: child,
+    ),
+    load: (context, branchId, _) => context.read<TimesCubit>().load(branchId),
+    listen: (child, refreshApp) => MultiBlocListener(
+      listeners: [
+        BlocListener<TimesCubit, TimesState>(
+          listenWhen: (before, now) => before.drafts != now.drafts,
+          listener: (context, _) => context.read<BranchCubit>().markChanged(),
+        ),
+        // The week or a leave changed: every view reloads.
+        BlocListener<TimesCubit, TimesState>(
+          listenWhen: (before, now) => before.revision != now.revision,
+          listener: (_, _) => refreshApp(),
+        ),
+      ],
+      child: child,
+    ),
+    builder: (context, branchBar) => TimesPage(
+      subtitle: ShellHeader.labelOf(
+        context,
+        context.watch<BranchCubit>().state,
+      ),
+      top: branchBar,
+    ),
   );
 }

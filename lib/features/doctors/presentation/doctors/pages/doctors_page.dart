@@ -10,6 +10,7 @@ import 'package:urclinic_clinic_app/core/design_system/widgets/confirm_sheet.dar
 import 'package:urclinic_clinic_app/core/design_system/widgets/empty_state.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/header_layout.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/nested_header.dart';
+import 'package:urclinic_clinic_app/core/design_system/widgets/page_top.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/skeleton.dart';
 import 'package:urclinic_clinic_app/core/error/failure.dart';
 import 'package:urclinic_clinic_app/core/l10n/failure_l10n.dart';
@@ -29,6 +30,7 @@ import 'package:urclinic_clinic_app/features/doctors/presentation/shared/widgets
 class DoctorsPage extends StatelessWidget {
   const DoctorsPage({
     required this.subtitle,
+    this.top,
     required this.openForm,
     required this.deleteCubit,
     this.onDoctorAdded,
@@ -37,6 +39,9 @@ class DoctorsPage extends StatelessWidget {
 
   /// "[clinic] – [branch]".
   final String subtitle;
+
+  /// The branch bar, drawn first.
+  final Widget? top;
 
   /// Opens «ملف الطبيب»; resolves to the saved doctor.
   final Future<DoctorProfile?> Function(DoctorFormArgs args) openForm;
@@ -49,28 +54,31 @@ class DoctorsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => HeaderLayout(
     header: NestedHeader(title: 'more_doctors_title'.tr(), subtitle: subtitle),
-    body: BlocBuilder<DoctorsCubit, DoctorsState>(
-      builder: (context, state) => switch (state.status) {
-        LoadStatus.loading => const Padding(
-          padding: EdgeInsets.all(AppSpacing.screenGutter),
-          child: SkeletonList(),
-        ),
-        LoadStatus.failure => ListView(
-          padding: const EdgeInsets.all(AppSpacing.screenGutter),
-          children: [
-            EmptyState(
-              icon: AppIcons.alert,
-              title: state.failure.messageOrUnknown,
-              actionLabel: 'common_retry'.tr(),
-              onAction: () => context.read<DoctorsCubit>().retry(),
-            ),
-          ],
-        ),
-        LoadStatus.ready => _Ready(
-          state: state,
-          actions: _Actions(context, this, state),
-        ),
-      },
+    body: PageTop(
+      top: top,
+      child: BlocBuilder<DoctorsCubit, DoctorsState>(
+        builder: (context, state) => switch (state.status) {
+          LoadStatus.loading => const Padding(
+            padding: EdgeInsets.all(AppSpacing.screenGutter),
+            child: SkeletonList(),
+          ),
+          LoadStatus.failure => ListView(
+            padding: const EdgeInsets.all(AppSpacing.screenGutter),
+            children: [
+              EmptyState(
+                icon: AppIcons.alert,
+                title: state.failure.messageOrUnknown,
+                actionLabel: 'common_retry'.tr(),
+                onAction: () => context.read<DoctorsCubit>().retry(),
+              ),
+            ],
+          ),
+          LoadStatus.ready => _Ready(
+            state: state,
+            actions: _Actions(context, this, state),
+          ),
+        },
+      ),
     ),
   );
 }

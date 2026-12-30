@@ -6,6 +6,7 @@ import 'package:urclinic_clinic_app/core/design_system/icons/app_icons.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/empty_state.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/header_layout.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/nested_header.dart';
+import 'package:urclinic_clinic_app/core/design_system/widgets/page_top.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/skeleton.dart';
 import 'package:urclinic_clinic_app/core/l10n/failure_l10n.dart';
 import 'package:urclinic_clinic_app/core/state/load_status.dart';
@@ -19,6 +20,7 @@ import 'package:urclinic_clinic_app/features/offers/presentation/offers/widgets/
 class OffersPage extends StatelessWidget {
   const OffersPage({
     required this.subtitle,
+    this.top,
     required this.onNew,
     required this.onEdit,
     required this.onRequestAd,
@@ -28,6 +30,9 @@ class OffersPage extends StatelessWidget {
 
   /// "[clinic] – [branch]".
   final String subtitle;
+
+  /// The branch bar, drawn first.
+  final Widget? top;
   final VoidCallback onNew;
   final ValueChanged<Offer> onEdit;
   final VoidCallback onRequestAd;
@@ -36,30 +41,33 @@ class OffersPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => HeaderLayout(
     header: NestedHeader(title: 'more_offers_title'.tr(), subtitle: subtitle),
-    body: BlocBuilder<OffersCubit, OffersState>(
-      builder: (context, state) => switch (state.status) {
-        LoadStatus.loading => const Padding(
-          padding: EdgeInsets.all(AppSpacing.screenGutter),
-          child: SkeletonList(),
-        ),
-        LoadStatus.failure => ListView(
-          padding: const EdgeInsets.all(AppSpacing.screenGutter),
-          children: [
-            EmptyState(
-              icon: AppIcons.alert,
-              title: state.failure.messageOrUnknown,
-              actionLabel: 'common_retry'.tr(),
-              onAction: onRetry ?? context.read<OffersCubit>().retry,
-            ),
-          ],
-        ),
-        LoadStatus.ready => OffersList(
-          state: state,
-          onNew: onNew,
-          onEdit: onEdit,
-          onRequestAd: onRequestAd,
-        ),
-      },
+    body: PageTop(
+      top: top,
+      child: BlocBuilder<OffersCubit, OffersState>(
+        builder: (context, state) => switch (state.status) {
+          LoadStatus.loading => const Padding(
+            padding: EdgeInsets.all(AppSpacing.screenGutter),
+            child: SkeletonList(),
+          ),
+          LoadStatus.failure => ListView(
+            padding: const EdgeInsets.all(AppSpacing.screenGutter),
+            children: [
+              EmptyState(
+                icon: AppIcons.alert,
+                title: state.failure.messageOrUnknown,
+                actionLabel: 'common_retry'.tr(),
+                onAction: onRetry ?? context.read<OffersCubit>().retry,
+              ),
+            ],
+          ),
+          LoadStatus.ready => OffersList(
+            state: state,
+            onNew: onNew,
+            onEdit: onEdit,
+            onRequestAd: onRequestAd,
+          ),
+        },
+      ),
     ),
   );
 }
