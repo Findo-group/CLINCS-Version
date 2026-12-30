@@ -11,7 +11,7 @@ Current state only. Update it in the same commit as the change.
 
 **More · Patients:** The directory is built from the selected branch's app bookings in `/bootstrap`. It groups visits by patient ID, counts cancellations and refreshes on entry. History coverage and dependant details are open in the backend questions.
 
-**More · All appointments:** Both views read the branch workspace. One day shows app and phone bookings, cancellations, legacy blocks and confirmed availability from published capacity. Existing bookings stay visible through leave, and the closed-time sheet releases a legacy block by its ID.
+**More · All appointments:** Both views read the branch workspace. One day shows app and phone bookings, cancellations, legacy blocks and confirmed availability from published capacity. Existing bookings stay visible through leave, and the closed-time sheet releases a legacy block by its ID. As in the demo, a booking opens its sheet (attendance, cancel), a free start books by phone and a leave time reads «إجازة» (ADR 0023).
 
 **Schedule:** Schedule and All Appointments calculate remaining places from the same published capacity rules. The schedule shows a booking action alongside existing bookings while there is space. Draft schedules and incomplete occupancy data show unconfirmed availability. Entering the tab and coming back to the app read the server again, and opening a time that was already opened on the clinic website succeeds.
 
@@ -103,8 +103,8 @@ Data column: `mock` → `connected` → `confirmed` (endpoint confirmed by the b
 | D-038 | The colour key adds «مسكّر» and «فات» to the canvas's seven | The table shows both kinds of cell | Designer confirms |
 | D-039 | «الأوقات المسكّرة (n)» opens a list of the day's closed times, each opening the Schedule sheet with «فتح الوقت» | The canvas draws the link, not what it opens | Designer confirms |
 | D-040 | A speciality filter keeps the doctors who have it and clears a doctor who lacks it; the list matches the appointment's speciality | Not defined | Owner decides |
-| D-041 | «ما في مواعيد بهاليوم» and «ما في مواعيد بهالفترة» | No drawn empty state | Designer supplies copy |
-| D-042 | Cells and rows in All appointments are read only | The canvas shows no tap target | Owner decides |
+| D-041 | Closed 2026-12-30: the empty states of All appointments are the demo's (ADR 0023) | Was: no drawn empty state | — |
+| D-042 | Closed 2026-12-30: cells and rows in All appointments open and act, as in the demo (ADR 0023) | Was: read only | — |
 | D-043 | Catalogue additions and edits and weekly edits mark the branch as changed. Removing a speciality, service or doctor, or unlinking a doctor, takes effect in the clinic immediately without adding a publish draft (Q-37) | The contract leaves patient visibility after removal unspecified | Backend confirms |
 | D-044 | Toasts, confirmations and feminine lines the canvas does not draw are developer copy; certificates are numbered «الشهادة {n}» | Not drawn | Designer supplies copy |
 | D-045 | Unlinking a doctor, deleting a service and deleting a leave act at once without a confirmation | No source asks for one | Owner decides |
@@ -163,3 +163,5 @@ Data column: `mock` → `connected` → `confirmed` (endpoint confirmed by the b
 | D-100 | Schedule: a start with several bookings shows one tile per start, not one per booking as the demo does | Not changed in this pass; the capacity word «متاح N» shows the room left | Owner asks for it |
 | D-101 | «المزيد» inner pages choose their own branch (ADR 0022); the page keeps its own cubits and the choice is dropped when it closes | Owner request, as in the demo | Owner decides otherwise |
 | D-102 | «الحضور» and «كل المواعيد» opened from Today's counters also show the bar (one route for both entries) | Same page, same behaviour | Owner asks for it only under «المزيد» |
+| D-103 | All appointments has no «مواعيد انحجزت جديد» card and no «اليوم» button; the demo's «ما في أطباء بهالتخصص.» cannot show, as the filter lists only specialities a doctor has | Owner keeps the app (ADR 0023) | Owner asks |
+| D-104 | The line after «تراجع» in the appointment sheet is developer copy | The demo shows none | Designer supplies copy |

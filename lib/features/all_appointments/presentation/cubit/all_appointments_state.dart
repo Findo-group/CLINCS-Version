@@ -57,16 +57,12 @@ final class AllAppointmentsState extends Equatable {
   /// Every appointment of the range («من – إلى»), cancelled included.
   final List<Appointment> items;
 
-  /// A closed time is being opened.
+  /// A change is being saved.
   final bool busy;
 
   /// Goes up after a saved change, so Today and Schedule can reload.
   final int revision;
   final Failure? failure;
-
-  /// «لازم يكون بعد «من»»: nothing loads until it is fixed.
-  bool get rangeInvalid =>
-      from != null && to != null && dateOnly(to!).isBefore(dateOnly(from!));
 
   bool _doctorShown(Doctor d) =>
       (doctorId == null || d.id == doctorId) &&

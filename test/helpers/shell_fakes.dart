@@ -131,7 +131,7 @@ void registerShellFakes({
     )
     ..registerLazySingleton<PatientsCubit>(() => PatientsCubit(sl()))
     ..registerLazySingleton<AllAppointmentsCubit>(
-      () => AllAppointmentsCubit(sl(), sl(), sl()),
+      () => AllAppointmentsCubit(sl(), sl(), sl(), sl()),
     )
     ..registerLazySingleton<CatalogueRepository>(
       () => CatalogueRepositoryImpl(sl<FakeAppointmentDataSource>()),

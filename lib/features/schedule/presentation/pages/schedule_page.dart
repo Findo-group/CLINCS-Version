@@ -202,7 +202,7 @@ class _SchedulePageState extends State<SchedulePage> {
         final kept = _draft;
         final result = await showPhoneBooking(
           context,
-          cubit: cubit,
+          actions: cubit,
           now: widget.now,
           args: PhoneBookingArgs(
             branchId: branchId,

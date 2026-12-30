@@ -7,7 +7,7 @@ import 'package:urclinic_clinic_app/core/design_system/app_spacing.dart';
 import 'package:urclinic_clinic_app/core/design_system/app_theme_context.dart';
 import 'package:urclinic_clinic_app/core/design_system/icons/app_icons.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/app_select.dart';
-import 'package:urclinic_clinic_app/core/design_system/widgets/app_text_field.dart';
+import 'package:urclinic_clinic_app/core/design_system/widgets/app_toast.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/empty_state.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/header_layout.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/nested_header.dart';
@@ -22,18 +22,25 @@ import 'package:urclinic_clinic_app/features/all_appointments/presentation/cubit
 import 'package:urclinic_clinic_app/features/all_appointments/presentation/widgets/all_appointments_parts.dart';
 import 'package:urclinic_clinic_app/features/all_appointments/presentation/widgets/closed_times_sheet.dart';
 import 'package:urclinic_clinic_app/features/all_appointments/presentation/widgets/range_list.dart';
+import 'package:urclinic_clinic_app/features/all_appointments/presentation/widgets/time_bookings_sheet.dart';
 import 'package:urclinic_clinic_app/features/all_appointments/presentation/widgets/timetable_view.dart';
+import 'package:urclinic_clinic_app/features/appointments/domain/entities/appointment.dart';
+import 'package:urclinic_clinic_app/features/appointments/domain/entities/schedule.dart';
+import 'package:urclinic_clinic_app/features/schedule/presentation/widgets/phone_booking_sheet.dart';
 import 'package:urclinic_clinic_app/features/schedule/presentation/widgets/schedule_parts.dart';
+import 'package:urclinic_clinic_app/features/schedule/presentation/widgets/schedule_sheets.dart';
+import 'package:urclinic_clinic_app/features/today/presentation/widgets/appointment_sheet.dart';
 
 /// «كل المواعيد» (canvas AllAppointments, R12, CM-APPT-08a): the whole
 /// branch, one day as a table of doctors by times or a range as a list,
-/// filtered by speciality and doctor. Read only, except that a closed
-/// time can be opened.
+/// filtered by speciality and doctor. As in the demo, a booking opens its
+/// details, a free start books by phone and a closed one can be opened.
 class AllAppointmentsPage extends StatefulWidget {
   const AllAppointmentsPage({
     required this.subtitle,
     this.top,
     this.onRetry,
+    this.canBook = true,
     super.key,
   });
 
@@ -43,6 +50,10 @@ class AllAppointmentsPage extends StatefulWidget {
   /// The branch bar, drawn first.
   final Widget? top;
   final VoidCallback? onRetry;
+
+  /// Whether patients can book the branch; a free start books by phone
+  /// only then.
+  final bool canBook;
 
   @override
   State<AllAppointmentsPage> createState() => _AllAppointmentsPageState();
@@ -66,6 +77,7 @@ class _AllAppointmentsPageState extends State<AllAppointmentsPage> {
       child: BlocBuilder<AllAppointmentsCubit, AllAppointmentsState>(
         builder: (context, state) => _Content(
           state: state,
+          canBook: widget.canBook,
           onRetry: widget.onRetry ?? context.read<AllAppointmentsCubit>().retry,
         ),
       ),
@@ -74,9 +86,14 @@ class _AllAppointmentsPageState extends State<AllAppointmentsPage> {
 }
 
 class _Content extends StatelessWidget {
-  const _Content({required this.state, required this.onRetry});
+  const _Content({
+    required this.state,
+    required this.canBook,
+    required this.onRetry,
+  });
 
   final AllAppointmentsState state;
+  final bool canBook;
   final VoidCallback onRetry;
 
   /// Stands for «كل …» in a filter: a choice has to be a value.
@@ -156,8 +173,10 @@ class _Content extends StatelessWidget {
             actionLabel: 'common_retry'.tr(),
             onAction: onRetry,
           )
+        else if (state.filterDoctors.isEmpty)
+          EmptyState(icon: AppIcons.date, title: 'all_no_doctors'.tr())
         else if (state.period == AllPeriod.day)
-          _DayResult(state: state)
+          _DayResult(state: state, canBook: canBook)
         else
           _RangeResult(state: state),
       ],
@@ -184,54 +203,48 @@ class _RangeFields extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<AllAppointmentsCubit>();
-    Future<DateTime?> pick(DateTime? selected) => showDayPicker(
-      context,
-      first: cubit.firstDate,
-      last: cubit.lastDate,
-      today: cubit.today,
-      selected: selected,
-    );
-    final invalid = state.rangeInvalid;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: AppSpacing.s6,
+    Future<DateTime?> pick(DateTime? selected, {DateTime? first}) =>
+        showDayPicker(
+          context,
+          first: first ?? cubit.firstDate,
+          last: cubit.lastDate,
+          today: cubit.today,
+          selected: selected,
+        );
+    return Row(
+      spacing: AppSpacing.s8,
       children: [
-        Row(
-          spacing: AppSpacing.s8,
-          children: [
-            Expanded(
-              child: DateField(
-                caption: 'all_from'.tr(),
-                date: state.from,
-                onTap: () async {
-                  final d = await pick(state.from);
-                  if (d != null) await cubit.setFrom(d);
-                },
-              ),
-            ),
-            Expanded(
-              child: DateField(
-                caption: 'all_to'.tr(),
-                date: state.to,
-                hasError: invalid,
-                onTap: () async {
-                  final d = await pick(state.to);
-                  if (d != null) await cubit.setTo(d);
-                },
-              ),
-            ),
-          ],
+        Expanded(
+          child: DateField(
+            caption: 'all_from'.tr(),
+            date: state.from,
+            onTap: () async {
+              final d = await pick(state.from);
+              if (d != null) await cubit.setFrom(d);
+            },
+          ),
         ),
-        if (invalid) FieldError('all_range_error'.tr()),
+        Expanded(
+          child: DateField(
+            caption: 'all_to'.tr(),
+            date: state.to,
+            // The calendar starts at «من», as in the demo.
+            onTap: () async {
+              final d = await pick(state.to, first: state.from);
+              if (d != null) await cubit.setTo(d);
+            },
+          ),
+        ),
       ],
     );
   }
 }
 
 class _DayResult extends StatelessWidget {
-  const _DayResult({required this.state});
+  const _DayResult({required this.state, required this.canBook});
 
   final AllAppointmentsState state;
+  final bool canBook;
 
   @override
   Widget build(BuildContext context) {
@@ -279,13 +292,85 @@ class _DayResult extends StatelessWidget {
           ],
         ),
         const TimetableLegend(),
+        Text(
+          'all_hint'.tr(),
+          style: context.texts.micro.copyWith(color: context.colors.muted),
+        ),
         TimetableView(
           doctors: state.visibleDoctors,
           rows: rows,
           bookingsOf: state.rowBookings,
+          canBook: canBook,
+          onSlot: (doctor, slot) => _onSlot(context, doctor, slot),
+          onGroup: (doctor, at, items, capacity) async {
+            final picked = await showTimeBookings(
+              context,
+              doctor: doctor,
+              at: at,
+              bookings: items,
+              capacity: capacity,
+            );
+            if (picked != null && context.mounted) {
+              await _open(context, picked);
+            }
+          },
         ),
       ],
     );
+  }
+}
+
+/// The sheet of one booking, acting through this page's cubit.
+Future<void> _open(BuildContext context, Appointment appointment) {
+  final cubit = context.read<AllAppointmentsCubit>();
+  return openAppointment(context, appointment, cubit.now, actions: cubit);
+}
+
+Future<void> _onSlot(BuildContext context, Doctor doctor, Slot slot) async {
+  final cubit = context.read<AllAppointmentsCubit>();
+  final state = cubit.state;
+  final branchId = state.branchId;
+  if (branchId == null || state.busy) return;
+  switch (slot.kind) {
+    case SlotKind.past:
+      return;
+    case SlotKind.free || SlotKind.unverified:
+      // Another time is picked on the table itself, so a taken start keeps
+      // no draft.
+      await showPhoneBooking(
+        context,
+        actions: cubit,
+        now: () => cubit.now,
+        args: PhoneBookingArgs(
+          branchId: branchId,
+          doctor: doctor,
+          at: slot.at,
+          availabilityKnown: slot.kind == SlotKind.free,
+        ),
+      );
+    case SlotKind.app || SlotKind.phone || SlotKind.booked:
+      await _open(context, slot.appointment!);
+    case SlotKind.closed:
+      final time = state.closed
+          .where((c) => c.doctor.id == doctor.id && c.at == slot.at)
+          .firstOrNull;
+      // A closed start the server gave no ID cannot be opened.
+      if (time == null) return;
+      final opened = await showClosedSlot(
+        context,
+        at: time.at,
+        doctor: doctor,
+        onOpen: () async {
+          final failure = await cubit.openClosed(time);
+          if (failure != null && context.mounted) {
+            AppToast.show(context, message: failure.localizedMessage);
+          }
+          return failure == null;
+        },
+      );
+      if (opened && context.mounted) {
+        AppToast.show(context, message: 'appt_slot_opened'.tr());
+      }
   }
 }
 
@@ -297,13 +382,6 @@ class _RangeResult extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final format = AppFormat.of(context);
-    if (state.rangeInvalid) {
-      return EmptyState(
-        icon: AppIcons.alert,
-        title: 'all_invalid_title'.tr(),
-        message: 'all_invalid_text'.tr(),
-      );
-    }
     final groups = state.groups;
     if (groups.isEmpty) {
       return EmptyState(icon: AppIcons.date, title: 'all_empty_range'.tr());
@@ -332,6 +410,7 @@ class _RangeResult extends StatelessWidget {
         RangeList(
           groups: groups,
           today: context.read<AllAppointmentsCubit>().today,
+          onOpen: (a) => _open(context, a),
         ),
       ],
     );

@@ -11,12 +11,15 @@ import 'package:urclinic_clinic_app/core/di/service_locator.dart';
 import 'package:urclinic_clinic_app/core/l10n/app_locales.dart';
 import 'package:urclinic_clinic_app/core/result/result.dart';
 import 'package:urclinic_clinic_app/features/all_appointments/presentation/pages/all_appointments_page.dart';
+import 'package:urclinic_clinic_app/features/all_appointments/presentation/widgets/timetable_view.dart';
 import 'package:urclinic_clinic_app/features/auth/domain/repositories/auth_repository.dart';
 import 'package:urclinic_clinic_app/features/auth/presentation/session/session_cubit.dart';
 import 'package:urclinic_clinic_app/features/auth/presentation/sign_in/cubit/sign_in_cubit.dart';
 import 'package:urclinic_clinic_app/features/auth/presentation/sign_in/pages/sign_in_page.dart';
 import 'package:urclinic_clinic_app/features/patients/presentation/pages/patients_page.dart';
+import 'package:urclinic_clinic_app/features/schedule/presentation/widgets/phone_booking_sheet.dart';
 import 'package:urclinic_clinic_app/features/today/presentation/pages/attendance_page.dart';
+import 'package:urclinic_clinic_app/features/today/presentation/widgets/appointment_sheet.dart';
 
 import '../helpers/auth_fakes.dart';
 import '../helpers/pump_app.dart';
@@ -381,10 +384,56 @@ void main() {
       expect(find.text('ملغي'), findsWidgets);
     });
 
-    testWidgets('«إلى» before «من» asks to fix the period', (tester) async {
+    testWidgets('a free start books by phone', (tester) async {
+      await open(tester);
+      await tap(
+        tester,
+        find
+            .descendant(
+              of: find.byType(TimetableView),
+              matching: find.text('متاح'),
+            )
+            .first,
+      );
+      expect(find.byType(PhoneBookingForm), findsOneWidget);
+    });
+
+    testWidgets('a booking box is as wide as a free one', (tester) async {
+      await open(tester);
+      double width(String text) => tester
+          .getSize(
+            find
+                .ancestor(
+                  of: find.descendant(
+                    of: find.byType(TimetableView),
+                    matching: find.text(text),
+                  ),
+                  matching: find.byType(Stack),
+                )
+                .first,
+          )
+          .width;
+      expect(width('عبدالرحمن الشمري'), width('متاح'));
+    });
+
+    testWidgets('a booking in the table opens its details', (tester) async {
+      await open(tester);
+      await tap(tester, inAll('عبدالرحمن الشمري'));
+      expect(find.byType(AppointmentDetails), findsOneWidget);
+    });
+
+    testWidgets('a row of the range opens its details', (tester) async {
+      await open(tester);
+      await tap(tester, find.text('من – إلى'));
+      await tap(tester, inAll('عبدالرحمن الشمري').first);
+      expect(find.byType(AppointmentDetails), findsOneWidget);
+    });
+
+    testWidgets('«إلى» starts at «من» in the calendar', (tester) async {
       await open(tester);
       await tap(tester, find.text('من – إلى'));
       await tap(tester, inAll('إلى'));
+      // The 5th is before «من» (the 6th): tapping it does nothing.
       await tap(
         tester,
         find.descendant(
@@ -392,21 +441,19 @@ void main() {
           matching: find.text('٥'),
         ),
       );
-      expect(find.text('لازم يكون بعد «من»'), findsOneWidget);
-      expect(find.text('صحّح الفترة عشان تطلع المواعيد'), findsOneWidget);
-      expect(
-        find.text('تاريخ «إلى» لازم يكون نفس يوم «من» أو بعده.'),
-        findsOneWidget,
-      );
+      expect(find.byType(MonthCalendar), findsOneWidget);
     });
 
-    testWidgets('a day with no doctors says there is nothing', (tester) async {
+    testWidgets('a branch with no doctors says so', (tester) async {
       await open(tester);
       await back(tester);
       await tap(tester, find.text('عيادة النور للأسنان – حولي'));
       await tap(tester, find.text('عيادة النور للأسنان – السالمية'));
       await tap(tester, find.text('كل المواعيد'));
-      expect(find.text('ما في مواعيد بهاليوم'), findsOneWidget);
+      expect(
+        find.text('ما في أطباء في هالفرع. الطبيب ينضاف من «الأطباء».'),
+        findsOneWidget,
+      );
     });
   });
 

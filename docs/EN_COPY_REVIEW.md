@@ -650,13 +650,17 @@ Strings: 949. Generated from `assets/translations`; edit `en.json`, not this fil
 | `all_cancelled_cell` | {name} · ملغي | {name} · Cancelled |
 | `all_from` | من | From |
 | `all_to` | إلى | To |
-| `all_range_error` | لازم يكون بعد «من» | Must be after “From” |
-| `all_invalid_title` | صحّح الفترة عشان تطلع المواعيد | Fix the period to see the appointments |
-| `all_invalid_text` | تاريخ «إلى» لازم يكون نفس يوم «من» أو بعده. | The “To” date must be the same day as “From” or later. |
 | `all_list_label` | قائمة المواعيد | Appointments list |
 | `all_group_today` | {date} · اليوم | {date} · Today |
-| `all_empty_day` | ما في مواعيد بهاليوم | No appointments on this day |
-| `all_empty_range` | ما في مواعيد بهالفترة | No appointments in this period |
+| `all_empty_day` | ما في أوقات بهاليوم | No times on this day |
+| `all_empty_range` | ما في مواعيد بهالمدة | No appointments in this period |
+| `all_hint` | كل الأوقات اللي سجلتها العيادة لكل الأطباء تطلع بالجدول مرتبة. اضغط على «متاح» عشان تسجّل حجز بالتلفون، ويصير «محجوز عندنا»، واضغط عليه عشان تفتح تفاصيله. اضغط على الموعد عشان تفتح تفاصيله. | All the times the clinic set for every doctor show in the table in order. Tap “Available” to record a phone booking; it becomes “Booked by us”, and tap it to open its details. Tap an appointment to open its details. |
+| `all_cell_leave` | إجازة | Leave |
+| `all_bookings_title` | الحجوزات | Bookings |
+| `all_bookings_of` | الحجوزات: {n} من {c} | Bookings: {n} of {c} |
+| `all_bookings_hint` | اضغط على الشخص عشان تفتح تفاصيل حجزه. | Select a person to open their booking details. |
+| `all_no_doctors` | ما في أطباء في هالفرع. الطبيب ينضاف من «الأطباء». | No doctors in this branch. Doctors are added from “Doctors”. |
+| `all_attendance_undone` | رجع الموعد يحتاج تحديد الحضور | The appointment needs attendance marked again |
 | `all_bookings.one` | حجز واحد | {} booking |
 | `all_bookings.two` | حجزين | (Arabic-only plural form) |
 | `all_bookings.few` | {} حجوزات | (Arabic-only plural form) |

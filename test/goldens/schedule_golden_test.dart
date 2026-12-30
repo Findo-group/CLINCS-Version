@@ -83,6 +83,7 @@ void main() {
         builder: (context, snapshot) => snapshot.data == null
             ? const SizedBox()
             : PhoneBookingForm(
+                actions: sl<ScheduleCubit>(),
                 now: sl<Clock>().now,
                 args: PhoneBookingArgs(
                   branchId: 'hawalli',

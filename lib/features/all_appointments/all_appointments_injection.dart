@@ -5,6 +5,6 @@ void registerAllAppointmentsDependencies(GetIt sl) {
   // One per session: the chosen day, period and filters survive tab
   // switches.
   sl.registerLazySingleton<AllAppointmentsCubit>(
-    () => AllAppointmentsCubit(sl(), sl(), sl()),
+    () => AllAppointmentsCubit(sl(), sl(), sl(), sl()),
   );
 }

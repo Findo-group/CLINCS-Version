@@ -9,7 +9,9 @@ from 15 December 2026, Q-26 and Q-40 through Q-47.
 - Rows are the distinct start times in Kuwait wall time. The doctor's plan
   uses leave, then a date-specific `times` exception, then the weekly plan.
   Existing app and phone bookings stay visible on leave days and outside the
-  current hours.
+  current hours. On a leave day the weekly times stay as «إجازة».
+- The page books by phone, marks attendance, cancels and opens a time through
+  the same requests as Schedule and Today.
 - A cell can contain multiple bookings. Cancelled app bookings are struck
   out and excluded from the count. Phone bookings retain the distinct IDs
   from `blocked[]`.

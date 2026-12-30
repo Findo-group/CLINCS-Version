@@ -14,10 +14,16 @@ import 'package:urclinic_clinic_app/features/appointments/domain/entities/appoin
 /// day, a row per appointment with its time, the patient, the doctor and
 /// the status. A cancelled one is struck out in red (R12).
 class RangeList extends StatelessWidget {
-  const RangeList({required this.groups, required this.today, super.key});
+  const RangeList({
+    required this.groups,
+    required this.today,
+    required this.onOpen,
+    super.key,
+  });
 
   final List<AppointmentDay> groups;
   final DateTime today;
+  final ValueChanged<Appointment> onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -55,7 +61,13 @@ class RangeList extends StatelessWidget {
                 GroupedCard(
                   children: [
                     for (final a in group.items)
-                      _RangeRow(appointment: a, format: format),
+                      Semantics(
+                        button: true,
+                        child: InkWell(
+                          onTap: () => onOpen(a),
+                          child: _RangeRow(appointment: a, format: format),
+                        ),
+                      ),
                   ],
                 ),
               ],

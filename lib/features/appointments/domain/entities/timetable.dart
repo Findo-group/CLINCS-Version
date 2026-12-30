@@ -4,7 +4,12 @@ import 'package:urclinic_clinic_app/features/appointments/domain/entities/schedu
 
 /// What one doctor has at one time of the day (canvas AllAppointments).
 final class TimetableCell extends Equatable {
-  const TimetableCell({this.slots = const [], this.cancelled = const []});
+  const TimetableCell({
+    this.slots = const [],
+    this.cancelled = const [],
+    this.capacity,
+    this.onLeave = false,
+  });
 
   /// Each booking and any remaining availability at this start.
   final List<Slot> slots;
@@ -13,12 +18,18 @@ final class TimetableCell extends Equatable {
   /// cell (R12).
   final List<Appointment> cancelled;
 
-  bool get isEmpty => slots.isEmpty && cancelled.isEmpty;
+  /// How many bookings the start takes, when the doctor's plan says.
+  final int? capacity;
+
+  /// One of the doctor's weekly times that a leave covers (R21).
+  final bool onLeave;
+
+  bool get isEmpty => slots.isEmpty && cancelled.isEmpty && !onLeave;
 
   int get bookings => slots.where((slot) => slot.appointment != null).length;
 
   @override
-  List<Object?> get props => [slots, cancelled];
+  List<Object?> get props => [slots, cancelled, capacity, onLeave];
 }
 
 /// One entered time and each doctor's cell at it.

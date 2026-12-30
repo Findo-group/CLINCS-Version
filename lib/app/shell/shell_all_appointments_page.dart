@@ -8,6 +8,7 @@ import 'package:urclinic_clinic_app/core/di/service_locator.dart';
 import 'package:urclinic_clinic_app/features/all_appointments/presentation/cubit/all_appointments_cubit.dart';
 import 'package:urclinic_clinic_app/features/all_appointments/presentation/cubit/all_appointments_state.dart';
 import 'package:urclinic_clinic_app/features/all_appointments/presentation/pages/all_appointments_page.dart';
+import 'package:urclinic_clinic_app/features/branches/domain/entities/branch.dart';
 import 'package:urclinic_clinic_app/features/branches/presentation/cubit/branch_cubit.dart';
 
 /// «كل المواعيد» for the branch chosen in its own bar.
@@ -17,7 +18,7 @@ class ShellAllAppointmentsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => BranchScope(
     provide: (child) => BlocProvider<AllAppointmentsCubit>(
-      create: (_) => AllAppointmentsCubit(sl(), sl(), sl()),
+      create: (_) => AllAppointmentsCubit(sl(), sl(), sl(), sl()),
       child: child,
     ),
     load: (context, branchId, opening) => unawaited(
@@ -38,6 +39,9 @@ class ShellAllAppointmentsPage extends StatelessWidget {
       return AllAppointmentsPage(
         subtitle: ShellHeader.labelOf(context, branches.state),
         top: branchBar,
+        // Frozen and unpublished branches take no new bookings (R44).
+        canBook:
+            branches.state.selected?.lifecycle == BranchLifecycle.published,
         onRetry: branches.state.selectedId == null ? branches.load : null,
       );
     },

@@ -40,6 +40,7 @@ void main() {
       expect(day.rows.map((row) => row.at.hour), [8, 10, 11, 12, 14]);
       expect(cell(day, 8).slots.single.kind, SlotKind.past);
       final time = cell(day, 10);
+      expect(time.capacity, greaterThan(1));
       expect(time.slots.map((slot) => slot.kind), [
         SlotKind.app,
         SlotKind.phone,
@@ -71,6 +72,8 @@ void main() {
       ]);
 
       final leave = await source.day('1', DateTime(2027, 1, 10));
+      // The weekly times stay on the table, marked as leave.
+      expect(leave.rows.any((row) => row.cells['7']?.onLeave ?? false), isTrue);
       expect(leave.rows.where((row) => row.at.hour == 16), isEmpty);
       expect(cell(leave, 10).slots.map((slot) => slot.kind), [
         SlotKind.app,

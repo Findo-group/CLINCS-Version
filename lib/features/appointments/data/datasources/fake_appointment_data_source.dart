@@ -496,10 +496,21 @@ final class FakeAppointmentDataSource
       for (final d in branch.doctors)
         d.doctor.id: _doctorDay(branch, d, day, today),
     };
+    // A leave keeps the weekly times on the table, as «إجازة».
+    final onLeave = <String, Set<DateTime>>{
+      for (final d in branch.doctors)
+        if (d.leaves.any((l) => l.covers(day)) &&
+            d.profile.week[weekIndexOf(day)].working)
+          d.doctor.id: {
+            for (final m in d.profile.week[weekIndexOf(day)].starts)
+              DateTime(day.year, day.month, day.day, 0, m),
+          },
+    };
     // The distinct times entered by any doctor, cancelled ones included
     // so a freed cell keeps its struck-out name (R12).
     final times = <DateTime>{
       for (final d in perDoctor.values) ...d.starts,
+      for (final starts in onLeave.values) ...starts,
       for (final d in perDoctor.values)
         for (final a in d.cancelled) a.at,
     }.toList()..sort();
@@ -513,6 +524,7 @@ final class FakeAppointmentDataSource
             cells: {
               for (final MapEntry(:key, :value) in perDoctor.entries)
                 key: TimetableCell(
+                  onLeave: onLeave[key]?.contains(at) ?? false,
                   slots: [
                     if (value.starts.contains(at) ||
                         value.cancelled.any((a) => a.at == at))

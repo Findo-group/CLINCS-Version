@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:equatable/equatable.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:urclinic_clinic_app/core/design_system/app_spacing.dart';
 import 'package:urclinic_clinic_app/core/design_system/app_theme_context.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/app_button.dart';
@@ -18,7 +17,7 @@ import 'package:urclinic_clinic_app/core/text/digits.dart';
 import 'package:urclinic_clinic_app/core/time/clock.dart';
 import 'package:urclinic_clinic_app/features/appointments/domain/entities/catalogue.dart';
 import 'package:urclinic_clinic_app/features/appointments/domain/entities/schedule.dart';
-import 'package:urclinic_clinic_app/features/schedule/presentation/cubit/schedule_cubit.dart';
+import 'package:urclinic_clinic_app/features/schedule/presentation/cubit/phone_booking_actions.dart';
 import 'package:urclinic_clinic_app/features/schedule/presentation/widgets/schedule_parts.dart';
 import 'package:urclinic_clinic_app/features/schedule/presentation/widgets/schedule_sheets.dart';
 
@@ -85,7 +84,7 @@ final class PhoneBookingResult {
 /// shows the toast for what was done in it.
 Future<PhoneBookingResult?> showPhoneBooking(
   BuildContext context, {
-  required ScheduleCubit cubit,
+  required PhoneBookingActions actions,
   required PhoneBookingArgs args,
   required DateTime Function() now,
 }) async {
@@ -100,10 +99,7 @@ Future<PhoneBookingResult?> showPhoneBooking(
         'time': format.time(args.at),
       },
     ),
-    builder: (_) => BlocProvider<ScheduleCubit>.value(
-      value: cubit,
-      child: PhoneBookingForm(args: args, now: now),
-    ),
+    builder: (_) => PhoneBookingForm(actions: actions, args: args, now: now),
   );
   final message = result?.message;
   if (message != null && context.mounted) {
@@ -116,7 +112,14 @@ Future<PhoneBookingResult?> showPhoneBooking(
 /// the speciality only when the doctor has more than one; then name, date of
 /// birth, Civil ID and phone number. Saved at once.
 class PhoneBookingForm extends StatefulWidget {
-  const PhoneBookingForm({required this.args, required this.now, super.key});
+  const PhoneBookingForm({
+    required this.actions,
+    required this.args,
+    required this.now,
+    super.key,
+  });
+
+  final PhoneBookingActions actions;
 
   final PhoneBookingArgs args;
   final DateTime Function() now;
@@ -139,6 +142,16 @@ class _PhoneBookingFormState extends State<PhoneBookingForm> {
   /// A refusal that is not about one field, shown in the sheet.
   String? _formError;
   String? _idempotencyKey;
+
+  /// A save or a close is on its way.
+  bool _busy = false;
+
+  Future<Failure?> _send(Future<Failure?> Function() request) async {
+    setState(() => _busy = true);
+    final failure = await request();
+    if (mounted) setState(() => _busy = false);
+    return failure;
+  }
 
   Doctor get _doctor => widget.args.doctor;
 
@@ -218,27 +231,25 @@ class _PhoneBookingFormState extends State<PhoneBookingForm> {
   }
 
   Future<void> _book() async {
-    final cubit = context.read<ScheduleCubit>();
-    if (cubit.state.busy) return;
+    if (_busy) return;
     final today = dateOnly(widget.now());
     final errors = _validate(today);
     setState(() => _errors = errors);
     if (errors.isNotEmpty) return;
     FocusScope.of(context).unfocus();
     final name = _name.text.trim();
-    final failure = await cubit.bookPhone(
-      PhoneBookingRequest(
-        branchId: widget.args.branchId,
-        doctorId: _doctor.id,
-        at: widget.args.at,
-        speciality: _speciality,
-        patientName: name,
-        birthDate: DateTime(_year!, _month!, _day!),
-        phone: latinDigits(_phone.text),
-        civilId: latinDigits(_civilId.text),
-        idempotencyKey: _idempotencyKey ??= _newIdempotencyKey(),
-      ),
+    final request = PhoneBookingRequest(
+      branchId: widget.args.branchId,
+      doctorId: _doctor.id,
+      at: widget.args.at,
+      speciality: _speciality,
+      patientName: name,
+      birthDate: DateTime(_year!, _month!, _day!),
+      phone: latinDigits(_phone.text),
+      civilId: latinDigits(_civilId.text),
+      idempotencyKey: _idempotencyKey ??= _newIdempotencyKey(),
     );
+    final failure = await _send(() => widget.actions.bookPhone(request));
     if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
     if (failure == null) {
       Navigator.of(context).pop(
@@ -304,18 +315,18 @@ class _PhoneBookingFormState extends State<PhoneBookingForm> {
   }
 
   Future<void> _close() async {
-    final cubit = context.read<ScheduleCubit>();
-    if (cubit.state.busy ||
-        !cubit.canCloseWithoutBooking ||
+    if (_busy ||
+        !widget.actions.canCloseWithoutBooking ||
         !widget.args.availabilityKnown) {
       return;
     }
-    if (cubit.state.branchId != widget.args.branchId ||
-        cubit.state.doctorId != _doctor.id) {
-      setState(() => _formError = 'phone_form_changed'.tr());
-      return;
-    }
-    final failure = await cubit.closeSlot(widget.args.at);
+    final failure = await _send(
+      () => widget.actions.closeStart(
+        widget.args.branchId,
+        _doctor.id,
+        widget.args.at,
+      ),
+    );
     if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
     if (failure == null ||
         (failure is ConflictFailure && failure.isSlotTaken)) {
@@ -330,16 +341,19 @@ class _PhoneBookingFormState extends State<PhoneBookingForm> {
       );
       return;
     }
-    setState(() => _formError = failure.localizedMessage);
+    setState(
+      () => _formError = failure.code == 'schedule_changed'
+          ? 'phone_form_changed'.tr()
+          : failure.localizedMessage,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final format = AppFormat.of(context);
-    final busy = context.select((ScheduleCubit cubit) => cubit.state.busy);
+    final busy = _busy;
     final canClose =
-        context.read<ScheduleCubit>().canCloseWithoutBooking &&
-        widget.args.availabilityKnown;
+        widget.actions.canCloseWithoutBooking && widget.args.availabilityKnown;
     final loading = busy ? 'common_loading'.tr() : null;
     return IgnorePointer(
       ignoring: busy,

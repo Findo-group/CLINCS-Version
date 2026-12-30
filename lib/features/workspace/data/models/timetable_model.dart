@@ -43,9 +43,19 @@ abstract final class TimetableModel {
     final rows = <DateTime, Map<String, TimetableCell>>{};
     for (final doctor in doctors.values) {
       final profile = catalogue.doctor(doctor.id);
-      final hours = profile == null
-          ? const WeekDay()
-          : workspace.doctorPlanOn(branchId, profile, day).hours;
+      final plan = profile == null
+          ? null
+          : workspace.doctorPlanOn(branchId, profile, day);
+      final hours = plan?.hours ?? const WeekDay();
+      // A leave keeps the doctor's weekly times on the table, as «إجازة».
+      final weekly = profile != null && (plan?.onLeave ?? false)
+          ? profile.week[weekIndexOf(day)]
+          : const WeekDay();
+      final leaveStarts = {
+        if (weekly.working)
+          for (final minute in weekly.starts)
+            DateTime(day.year, day.month, day.day, 0, minute),
+      };
       final starts = {
         if (hours.working)
           for (final minute in hours.starts)
@@ -61,7 +71,12 @@ abstract final class TimetableModel {
         }
       }
       final availabilityKnown = availability.knownOn(doctor.id, day);
-      for (final at in {...starts.keys, ...visits.keys, ...blocked.keys}) {
+      for (final at in {
+        ...starts.keys,
+        ...leaveStarts,
+        ...visits.keys,
+        ...blocked.keys,
+      }) {
         final minute = starts[at];
         final cell = _cell(
           at: at,
@@ -70,6 +85,7 @@ abstract final class TimetableModel {
           blocked: blocked[at] ?? 0,
           capacity: minute == null ? null : hours.capacityAt(minute),
           availabilityKnown: availabilityKnown,
+          onLeave: leaveStarts.contains(at),
         );
         (rows[at] ??= {})[doctor.id] = cell;
       }
@@ -94,6 +110,7 @@ abstract final class TimetableModel {
     required int blocked,
     required int? capacity,
     required bool availabilityKnown,
+    required bool onLeave,
   }) {
     final active = <Slot>[];
     final cancelled = <Appointment>[];
@@ -128,6 +145,8 @@ abstract final class TimetableModel {
         ?availability,
       ]),
       cancelled: List.unmodifiable(cancelled),
+      capacity: capacity,
+      onLeave: onLeave,
     );
   }
 }

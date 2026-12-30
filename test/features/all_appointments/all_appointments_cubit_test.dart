@@ -8,11 +8,13 @@ import 'package:urclinic_clinic_app/core/state/load_status.dart';
 import 'package:urclinic_clinic_app/features/all_appointments/presentation/cubit/all_appointments_cubit.dart';
 import 'package:urclinic_clinic_app/features/all_appointments/presentation/cubit/all_appointments_state.dart';
 import 'package:urclinic_clinic_app/features/appointments/data/datasources/fake_appointment_data_source.dart';
+import 'package:urclinic_clinic_app/features/appointments/data/repositories/appointment_repository_impl.dart';
 import 'package:urclinic_clinic_app/features/appointments/data/repositories/schedule_repository_impl.dart';
 import 'package:urclinic_clinic_app/features/appointments/data/repositories/timetable_repository_impl.dart';
 import 'package:urclinic_clinic_app/features/appointments/domain/entities/appointment.dart';
 import 'package:urclinic_clinic_app/features/appointments/domain/entities/schedule.dart';
 import 'package:urclinic_clinic_app/features/appointments/domain/entities/timetable.dart';
+import 'package:urclinic_clinic_app/features/appointments/domain/repositories/appointment_repository.dart';
 import 'package:urclinic_clinic_app/features/appointments/domain/repositories/schedule_repository.dart';
 import 'package:urclinic_clinic_app/features/appointments/domain/repositories/timetable_repository.dart';
 import 'package:urclinic_clinic_app/features/branches/domain/entities/branch.dart';
@@ -23,6 +25,8 @@ import '../../helpers/shell_fakes.dart';
 class _MockTimetable extends Mock implements TimetableRepository {}
 
 class _MockSchedule extends Mock implements ScheduleRepository {}
+
+class _MockAppointments extends Mock implements AppointmentRepository {}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -40,6 +44,7 @@ void main() {
     cubit = AllAppointmentsCubit(
       TimetableRepositoryImpl(source),
       ScheduleRepositoryImpl(source),
+      AppointmentRepositoryImpl(source),
       clock,
     );
     await cubit.load('hawalli');
@@ -173,16 +178,20 @@ void main() {
       );
     });
 
-    test('a «إلى» before «من» is invalid and lists nothing', () async {
+    test('«إلى» cannot go before «من»', () async {
+      final to = current().to;
       await cubit.setTo(DateTime(2026, 12, 5));
-      expect(current().rangeInvalid, isTrue);
-      expect(current().items, isEmpty);
-      expect(current().status, LoadStatus.ready);
+      expect(current().to, to);
+    });
+
+    test('a «من» past «إلى» takes «إلى» with it', () async {
+      final later = DateTime(2026, 12, 20);
+      await cubit.setFrom(later);
+      expect(current().to, later);
     });
 
     test('the same day is a valid range', () async {
       await cubit.setTo(today);
-      expect(current().rangeInvalid, isFalse);
       expect(current().groups.every((g) => g.date == today), isTrue);
     });
 
@@ -202,6 +211,60 @@ void main() {
       expect(current().closed, hasLength(1));
       expect(current().revision, 1);
       expect(current().busy, isFalse);
+    });
+  });
+
+  group('acting on a booking', () {
+    Appointment booking(bool Function(Appointment a) test) => [
+      for (final row in current().timetable!.rows)
+        for (final cell in row.cells.values)
+          for (final slot in cell.slots) ?slot.appointment,
+    ].firstWhere(test);
+
+    Appointment read(String id) => booking((a) => a.id == id);
+
+    test('marks attendance and takes it back', () async {
+      final a = booking((a) => a.needsAttendance(clock.now()));
+      expect(
+        await cubit.setAttendance(a.id, AppointmentStatus.attended),
+        isNull,
+      );
+      expect(read(a.id).status, AppointmentStatus.attended);
+      await cubit.setAttendance(a.id, AppointmentStatus.confirmed);
+      expect(read(a.id).status, AppointmentStatus.confirmed);
+      expect(current().revision, 2);
+    });
+
+    test('cancels with a reason, which frees the start', () async {
+      final a = booking((a) => !a.isPhone && !a.hasStarted(clock.now()));
+      final before = current().dayBookings;
+      expect(await cubit.cancel(a.id, 'سبب'), isNull);
+      expect(current().dayBookings, before - 1);
+      expect(current().busy, isFalse);
+    });
+
+    test('opens a phone booking time', () async {
+      final a = booking((a) => a.isPhone);
+      final before = current().dayBookings;
+      expect(await cubit.openPhoneSlot(a.id), isNull);
+      expect(current().dayBookings, before - 1);
+    });
+
+    test('a phone booking for another branch is refused', () async {
+      final failure = await cubit.bookPhone(
+        PhoneBookingRequest(
+          branchId: 'jahra',
+          doctorId: 'd-fahad',
+          at: DateTime(2026, 12, 7, 17),
+          speciality: null,
+          patientName: 'س',
+          birthDate: DateTime(1990),
+          phone: '50000000',
+          civilId: '290010100000',
+          idempotencyKey: 'k',
+        ),
+      );
+      expect(failure, const ConflictFailure(code: 'schedule_changed'));
     });
   });
 
@@ -227,7 +290,12 @@ void main() {
     setUp(() {
       timetable = _MockTimetable();
       schedule = _MockSchedule();
-      failing = AllAppointmentsCubit(timetable, schedule, clock);
+      failing = AllAppointmentsCubit(
+        timetable,
+        schedule,
+        _MockAppointments(),
+        clock,
+      );
       when(
         () => schedule.doctors('hawalli'),
       ).thenAnswer((_) async => const Ok(<Doctor>[]));

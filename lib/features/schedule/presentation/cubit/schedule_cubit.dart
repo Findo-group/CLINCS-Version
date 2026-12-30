@@ -6,12 +6,14 @@ import 'package:urclinic_clinic_app/core/time/clock.dart';
 import 'package:urclinic_clinic_app/features/appointments/domain/entities/schedule.dart';
 import 'package:urclinic_clinic_app/features/appointments/domain/repositories/appointment_repository.dart';
 import 'package:urclinic_clinic_app/features/appointments/domain/repositories/schedule_repository.dart';
+import 'package:urclinic_clinic_app/features/schedule/presentation/cubit/phone_booking_actions.dart';
 import 'package:urclinic_clinic_app/features/schedule/presentation/cubit/schedule_state.dart';
 import 'package:urclinic_clinic_app/features/today/presentation/cubit/appointment_actions.dart';
 
 /// Schedule for the selected branch: a doctor, a date and its starts
 /// (R66–R70). Kept while switching tabs; reloads when the branch changes.
-class ScheduleCubit extends Cubit<ScheduleState> implements AppointmentActions {
+class ScheduleCubit extends Cubit<ScheduleState>
+    implements AppointmentActions, PhoneBookingActions {
   ScheduleCubit(
     this._schedule,
     this._appointments,
@@ -22,6 +24,7 @@ class ScheduleCubit extends Cubit<ScheduleState> implements AppointmentActions {
   final ScheduleRepository _schedule;
   final AppointmentRepository _appointments;
   final Clock _clock;
+  @override
   final bool canCloseWithoutBooking;
   int _loadRequest = 0;
   int _changeRequest = 0;
@@ -142,6 +145,7 @@ class ScheduleCubit extends Cubit<ScheduleState> implements AppointmentActions {
 
   /// Saved at once (R69). A `ConflictFailure` means the start was booked
   /// elsewhere first; the form keeps what was typed.
+  @override
   Future<Failure?> bookPhone(PhoneBookingRequest request) async {
     if (request.branchId != state.branchId ||
         request.doctorId != state.doctorId) {
@@ -153,6 +157,18 @@ class ScheduleCubit extends Cubit<ScheduleState> implements AppointmentActions {
   /// «تسكير الوقت بدون حجز».
   Future<Failure?> closeSlot(DateTime at) =>
       _change(() => _schedule.closeSlot(state.branchId!, state.doctorId!, at));
+
+  @override
+  Future<Failure?> closeStart(
+    String branchId,
+    String doctorId,
+    DateTime at,
+  ) async {
+    if (branchId != state.branchId || doctorId != state.doctorId) {
+      return const ConflictFailure(code: 'schedule_changed');
+    }
+    return closeSlot(at);
+  }
 
   /// «فتح الوقت» on a closed start (R70).
   Future<Failure?> openClosedSlot(DateTime at, {String? blockId}) => _change(

@@ -705,9 +705,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(AllAppointmentsPage), findsOneWidget);
+    expect(find.textContaining('3 bookings'), findsOneWidget);
+    // Two share 08:30: one box that lists them.
+    await tester.tap(find.text('Bookings: 2 of 2'));
+    await tester.pumpAndSettle();
     expect(find.text('Started patient'), findsOneWidget);
     expect(find.text('Phone caller'), findsOneWidget);
-    expect(find.textContaining('3 bookings'), findsOneWidget);
+    await tester.tapAt(const Offset(10, 40));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Closed times (1)'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Dr Fahad').last);
@@ -720,7 +725,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Closed times (1)'), findsNothing);
-    expect(find.text('Phone caller'), findsOneWidget);
+    expect(find.text('Bookings: 2 of 2'), findsOneWidget);
     await tester.tap(find.text('From – to'));
     await tester.pumpAndSettle();
     expect(find.text('Started patient'), findsOneWidget);

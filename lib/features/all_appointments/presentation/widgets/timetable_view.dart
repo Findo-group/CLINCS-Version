@@ -5,6 +5,7 @@ import 'package:urclinic_clinic_app/core/design_system/app_theme_context.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/status_badge.dart';
 import 'package:urclinic_clinic_app/core/text/app_format.dart';
 import 'package:urclinic_clinic_app/features/all_appointments/presentation/widgets/all_appointments_parts.dart';
+import 'package:urclinic_clinic_app/features/appointments/domain/entities/appointment.dart';
 import 'package:urclinic_clinic_app/features/appointments/domain/entities/schedule.dart';
 import 'package:urclinic_clinic_app/features/appointments/domain/entities/timetable.dart';
 import 'package:urclinic_clinic_app/features/schedule/presentation/widgets/schedule_parts.dart';
@@ -19,6 +20,9 @@ class TimetableView extends StatelessWidget {
     required this.doctors,
     required this.rows,
     required this.bookingsOf,
+    required this.onSlot,
+    required this.onGroup,
+    this.canBook = true,
     super.key,
   });
 
@@ -27,6 +31,21 @@ class TimetableView extends StatelessWidget {
 
   /// Appointments the shown doctors hold at a row.
   final int Function(TimetableRow row) bookingsOf;
+
+  /// A free, booked or closed start was tapped.
+  final void Function(Doctor doctor, Slot slot) onSlot;
+
+  /// «N حجوزات» was tapped: the bookings of one start.
+  final void Function(
+    Doctor doctor,
+    DateTime at,
+    List<Appointment> bookings,
+    int capacity,
+  )
+  onGroup;
+
+  /// A branch patients cannot book takes no phone booking either.
+  final bool canBook;
 
   static const _timeWidth = 66.0;
   static const _cellWidth = 148.0;
@@ -46,7 +65,9 @@ class TimetableView extends StatelessWidget {
       final extra = doctors.fold(0.0, (height, doctor) {
         final cell = row.cells[doctor.id];
         if (cell == null) return height;
-        final slots = cell.slots.length;
+        final booked = cell.bookings;
+        // Several bookings share one box.
+        final slots = cell.slots.length - (booked > 1 ? booked - 1 : 0);
         final content =
             (slots > 1 ? (slots - 1) * _extraSlot : 0.0) +
             cell.cancelled.length * _cancelledLine;
@@ -101,6 +122,14 @@ class TimetableView extends StatelessWidget {
                                 _Cell(
                                   cell: row.cells[doctor.id],
                                   height: heightOf(row),
+                                  onSlot: (slot) => onSlot(doctor, slot),
+                                  onGroup: (bookings, capacity) => onGroup(
+                                    doctor,
+                                    row.at,
+                                    bookings,
+                                    capacity,
+                                  ),
+                                  canBook: canBook,
                                 ),
                             ],
                           ),
@@ -210,17 +239,62 @@ class _DoctorHead extends StatelessWidget {
 }
 
 class _Cell extends StatelessWidget {
-  const _Cell({required this.cell, required this.height});
+  const _Cell({
+    required this.cell,
+    required this.height,
+    required this.onSlot,
+    required this.onGroup,
+    required this.canBook,
+  });
 
   final TimetableCell? cell;
   final double height;
+  final ValueChanged<Slot> onSlot;
+  final void Function(List<Appointment> bookings, int capacity) onGroup;
+  final bool canBook;
+
+  VoidCallback? _tap(Slot slot) => switch (slot.kind) {
+    SlotKind.past => null,
+    SlotKind.free || SlotKind.unverified when !canBook => null,
+    _ => () => onSlot(slot),
+  };
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final texts = context.texts;
     final slots = cell?.slots ?? const <Slot>[];
-    final cancelled = cell?.cancelled ?? const [];
+    final cancelled = cell?.cancelled ?? const <Appointment>[];
+    final booked = [for (final slot in slots) ?slot.appointment];
+    final grouped = booked.length > 1;
+    final capacity = cell?.capacity ?? 0;
+    final boxes = <Widget>[
+      if (grouped)
+        _GroupCell(
+          count: booked.length,
+          capacity: capacity > booked.length ? capacity : booked.length,
+          onTap: onGroup,
+          bookings: booked,
+        ),
+      for (final slot in slots)
+        if (!grouped || slot.appointment == null)
+          _StartCell(slot: slot, onTap: _tap(slot)),
+      if (slots.isEmpty)
+        if (cell?.onLeave ?? false)
+          const _LeaveCell()
+        else
+          Center(
+            child: Semantics(
+              label: 'all_legend_no_time'.tr(),
+              child: ExcludeSemantics(
+                child: Text(
+                  '—',
+                  style: texts.body.copyWith(color: colors.muted),
+                ),
+              ),
+            ),
+          ),
+    ];
     return Container(
       height: height,
       padding: const EdgeInsets.all(AppSpacing.s6),
@@ -228,31 +302,11 @@ class _Cell extends StatelessWidget {
         border: Border(top: BorderSide(color: colors.neutralSoft)),
       ),
       child: Column(
+        // Every box fills the column, a booking like a free start.
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.s6,
         children: [
-          if (slots.isEmpty)
-            Expanded(
-              child: Center(
-                child: Semantics(
-                  label: 'all_legend_no_time'.tr(),
-                  child: ExcludeSemantics(
-                    child: Text(
-                      '—',
-                      style: texts.body.copyWith(color: colors.muted),
-                    ),
-                  ),
-                ),
-              ),
-            )
-          else
-            for (final (index, slot) in slots.indexed)
-              Expanded(
-                child: Padding(
-                  padding: EdgeInsetsDirectional.only(
-                    top: index == 0 ? 0 : AppSpacing.s6,
-                  ),
-                  child: _StartCell(slot: slot),
-                ),
-              ),
+          for (final box in boxes) Expanded(child: box),
           for (final a in cancelled)
             Semantics(
               label: 'all_cancelled_cell'.tr(
@@ -263,6 +317,7 @@ class _Cell extends StatelessWidget {
                 'all_cancelled_cell'.tr(namedArgs: {'name': a.patientName}),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
                 style: texts.micro.copyWith(
                   color: colors.danger,
                   decoration: TextDecoration.lineThrough,
@@ -276,48 +331,156 @@ class _Cell extends StatelessWidget {
   }
 }
 
+/// Ink over a painted or filled box, so a tap shows.
+class _Tappable extends StatelessWidget {
+  const _Tappable({required this.onTap, required this.child});
+
+  final VoidCallback? onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => onTap == null
+      ? child
+      : Stack(
+          fit: StackFit.expand,
+          children: [
+            child,
+            Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(AppRadius.badge),
+                onTap: onTap,
+              ),
+            ),
+          ],
+        );
+}
+
+class _LeaveCell extends StatelessWidget {
+  const _LeaveCell();
+
+  @override
+  Widget build(BuildContext context) {
+    final (fill, ink) = StatusTone.warning.colors(context.colors);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: fill,
+        borderRadius: BorderRadius.circular(AppRadius.badge),
+      ),
+      child: Center(
+        child: Text(
+          'all_cell_leave'.tr(),
+          style: context.texts.caption.copyWith(
+            color: ink,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Several bookings of one start: how many, of how many it takes.
+class _GroupCell extends StatelessWidget {
+  const _GroupCell({
+    required this.count,
+    required this.capacity,
+    required this.bookings,
+    required this.onTap,
+  });
+
+  final int count;
+  final int capacity;
+  final List<Appointment> bookings;
+  final void Function(List<Appointment> bookings, int capacity) onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = context.texts;
+    final format = AppFormat.of(context);
+    final (fill, ink) = StatusTone.info.colors(context.colors);
+    final title = 'all_row_bookings'.plural(
+      count,
+      args: [format.number(count)],
+    );
+    final line = 'all_bookings_of'.tr(
+      namedArgs: {'n': format.number(count), 'c': format.number(capacity)},
+    );
+    return Semantics(
+      button: true,
+      label: format.list([title, line]),
+      excludeSemantics: true,
+      onTap: () => onTap(bookings, capacity),
+      child: _Tappable(
+        onTap: () => onTap(bookings, capacity),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: fill,
+            borderRadius: BorderRadius.circular(AppRadius.badge),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: texts.caption.copyWith(
+                    color: ink,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                Text(
+                  line,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: texts.micro.copyWith(color: ink),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _StartCell extends StatelessWidget {
-  const _StartCell({required this.slot});
+  const _StartCell({required this.slot, required this.onTap});
 
   final Slot slot;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final texts = context.texts;
     final appointment = slot.appointment;
-    return switch (slot.kind) {
+    Widget word(String text, Color color) => Center(
+      child: Text(text, style: texts.caption.copyWith(color: color)),
+    );
+    final box = switch (slot.kind) {
       SlotKind.free => CustomPaint(
         foregroundPainter: DashedBox(context.scheme.primary),
-        child: Center(
-          child: Text(
-            availableSlotLabel(context, slot),
-            style: texts.caption.copyWith(color: context.scheme.primary),
-          ),
-        ),
+        child: word(availableSlotLabel(context, slot), context.scheme.primary),
       ),
       SlotKind.closed => CustomPaint(
         painter: Stripes(colors.track, colors.neutralSoft),
-        child: Center(
-          child: Text(
-            'sched_slot_closed'.tr(),
-            style: texts.caption.copyWith(color: colors.muted),
-          ),
-        ),
+        child: word('sched_slot_closed'.tr(), colors.muted),
       ),
       SlotKind.past || SlotKind.unverified => DecoratedBox(
         decoration: BoxDecoration(
           color: colors.neutralSoft,
           borderRadius: BorderRadius.circular(AppRadius.badge),
         ),
-        child: Center(
-          child: Text(
-            (slot.kind == SlotKind.past
-                    ? 'sched_slot_past'
-                    : 'sched_slot_unverified')
-                .tr(),
-            style: texts.caption.copyWith(color: colors.muted),
-          ),
+        child: word(
+          (slot.kind == SlotKind.past
+                  ? 'sched_slot_past'
+                  : 'sched_slot_unverified')
+              .tr(),
+          colors.muted,
         ),
       ),
       SlotKind.app ||
@@ -325,45 +488,55 @@ class _StartCell extends StatelessWidget {
       SlotKind.booked when appointment != null => () {
         final look = appointmentLook(appointment);
         final (fill, ink) = look.tone.colors(colors);
-        return Semantics(
-          label: '${appointment.patientName}, ${look.label}',
-          excludeSemantics: true,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: fill,
-              borderRadius: BorderRadius.circular(AppRadius.badge),
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            color: fill,
+            borderRadius: BorderRadius.circular(AppRadius.badge),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.s8,
+              vertical: AppSpacing.s6,
             ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.s8,
-                vertical: AppSpacing.s6,
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    appointment.patientName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: texts.caption.copyWith(
-                      color: ink,
-                      fontWeight: FontWeight.w600,
-                    ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  appointment.patientName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: texts.caption.copyWith(
+                    color: ink,
+                    fontWeight: FontWeight.w600,
                   ),
-                  Text(
-                    look.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: texts.micro.copyWith(color: ink),
-                  ),
-                ],
-              ),
+                ),
+                Text(
+                  look.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: texts.micro.copyWith(color: ink),
+                ),
+              ],
             ),
           ),
         );
       }(),
       _ => const SizedBox.shrink(),
     };
+    final tappable = _Tappable(onTap: onTap, child: box);
+    if (appointment == null) {
+      return onTap == null
+          ? tappable
+          : Semantics(button: true, onTap: onTap, child: tappable);
+    }
+    return Semantics(
+      button: onTap != null,
+      onTap: onTap,
+      label:
+          '${appointment.patientName}, ${appointmentLook(appointment).label}',
+      excludeSemantics: true,
+      child: tappable,
+    );
   }
 }

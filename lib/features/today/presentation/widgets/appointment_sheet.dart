@@ -8,6 +8,7 @@ import 'package:urclinic_clinic_app/core/design_system/widgets/app_sheet.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/app_text_field.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/app_toast.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/status_badge.dart';
+import 'package:urclinic_clinic_app/core/error/failure.dart';
 import 'package:urclinic_clinic_app/core/l10n/failure_l10n.dart';
 import 'package:urclinic_clinic_app/core/text/app_format.dart';
 import 'package:urclinic_clinic_app/core/text/bidi_isolate.dart';
@@ -16,7 +17,13 @@ import 'package:urclinic_clinic_app/features/today/presentation/cubit/appointmen
 import 'package:urclinic_clinic_app/features/today/presentation/cubit/today_cubit.dart';
 
 /// What closed the details sheet.
-enum AppointmentSheetResult { cancelled, slotOpened }
+enum AppointmentSheetResult {
+  cancelled,
+  slotOpened,
+  attended,
+  notAttended,
+  attendanceUndone,
+}
 
 /// «الأحد ١ نوفمبر، ٧:٣٠ مساءً» in the app language.
 String appointmentWhen(Appointment a, AppFormat format) => 'appt_when'.tr(
@@ -57,11 +64,20 @@ Future<void> openAppointment(
     ),
   );
   if (!context.mounted || result == null) return;
+  final name = {'name': appointment.patientName};
   AppToast.show(
     context,
     message: switch (result) {
       AppointmentSheetResult.cancelled => 'cancel_done'.tr(),
       AppointmentSheetResult.slotOpened => 'appt_slot_opened'.tr(),
+      AppointmentSheetResult.attended => 'today_marked_attended'.tr(
+        namedArgs: name,
+      ),
+      AppointmentSheetResult.notAttended => 'today_marked_not_attended'.tr(
+        namedArgs: name,
+      ),
+      // ASSUMPTION(design): the demo shows no line after «تراجع».
+      AppointmentSheetResult.attendanceUndone => 'all_attendance_undone'.tr(),
     },
   );
 }
@@ -102,6 +118,14 @@ class _AppointmentDetailsState extends State<AppointmentDetails> {
       _a.status == AppointmentStatus.confirmed &&
       !_a.hasStarted(widget.now);
 
+  /// The demo marks a booking from the app once it has started (R16); a
+  /// phone booking has no attendance (Q-15).
+  bool get _canMark =>
+      widget.showActions &&
+      !_a.isPhone &&
+      _a.status != AppointmentStatus.cancelled &&
+      _a.hasStarted(widget.now);
+
   @override
   void dispose() {
     _reason.dispose();
@@ -113,6 +137,11 @@ class _AppointmentDetailsState extends State<AppointmentDetails> {
     final a = _a;
     final format = AppFormat.of(context);
     final busy = _busy ? 'common_loading'.tr() : null;
+    final actions = context.read<AppointmentActions>();
+    final marker = switch (actions) {
+      final AttendanceMarker m when _canMark => m,
+      _ => null,
+    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpacing.s12,
@@ -160,6 +189,32 @@ class _AppointmentDetailsState extends State<AppointmentDetails> {
               tone: StatusTone.danger,
             ),
           ),
+        if (marker != null) ...[
+          if (a.status != AppointmentStatus.attended)
+            AppButton(
+              label: 'appt_mark_attended'.tr(),
+              variant: AppButtonVariant.success,
+              disabledReason: busy,
+              showDisabledReason: false,
+              onPressed: () => _mark(marker, AppointmentStatus.attended),
+            ),
+          if (a.status != AppointmentStatus.notAttended)
+            AppButton(
+              label: 'appt_mark_not_attended'.tr(),
+              variant: AppButtonVariant.neutral,
+              disabledReason: busy,
+              showDisabledReason: false,
+              onPressed: () => _mark(marker, AppointmentStatus.notAttended),
+            ),
+          if (a.isMarked)
+            AppButton(
+              label: 'common_undo'.tr(),
+              variant: AppButtonVariant.tertiary,
+              disabledReason: busy,
+              showDisabledReason: false,
+              onPressed: () => _mark(marker, AppointmentStatus.confirmed),
+            ),
+        ],
         if (a.isPhone && widget.showActions)
           AppButton(
             label: 'appt_open_slot'.tr(),
@@ -214,6 +269,28 @@ class _AppointmentDetailsState extends State<AppointmentDetails> {
       return;
     }
     Navigator.of(context).pop(AppointmentSheetResult.cancelled);
+  }
+
+  Future<void> _mark(AttendanceMarker marker, AppointmentStatus status) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final failure = await marker.setAttendance(_a.id, status);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (failure != null) {
+      AppToast.show(
+        context,
+        message: failure is ConflictFailure
+            ? 'attendance_conflict'.tr()
+            : failure.localizedMessage,
+      );
+      return;
+    }
+    Navigator.of(context).pop(switch (status) {
+      AppointmentStatus.attended => AppointmentSheetResult.attended,
+      AppointmentStatus.notAttended => AppointmentSheetResult.notAttended,
+      _ => AppointmentSheetResult.attendanceUndone,
+    });
   }
 
   Future<void> _openSlot() async {

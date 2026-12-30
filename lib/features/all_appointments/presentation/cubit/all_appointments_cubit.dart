@@ -4,19 +4,33 @@ import 'package:urclinic_clinic_app/core/result/result.dart';
 import 'package:urclinic_clinic_app/core/state/load_status.dart';
 import 'package:urclinic_clinic_app/core/time/clock.dart';
 import 'package:urclinic_clinic_app/features/all_appointments/presentation/cubit/all_appointments_state.dart';
+import 'package:urclinic_clinic_app/features/appointments/domain/entities/appointment.dart';
+import 'package:urclinic_clinic_app/features/appointments/domain/entities/schedule.dart';
 import 'package:urclinic_clinic_app/features/appointments/domain/entities/timetable.dart';
+import 'package:urclinic_clinic_app/features/appointments/domain/repositories/appointment_repository.dart';
 import 'package:urclinic_clinic_app/features/appointments/domain/repositories/schedule_repository.dart';
 import 'package:urclinic_clinic_app/features/appointments/domain/repositories/timetable_repository.dart';
+import 'package:urclinic_clinic_app/features/schedule/presentation/cubit/phone_booking_actions.dart';
+import 'package:urclinic_clinic_app/features/today/presentation/cubit/appointment_actions.dart';
 
 /// «كل المواعيد» for the selected branch: one day as a table of doctors
 /// by times, or a range as a list (R12, CM-APPT-08a). Kept while
 /// switching tabs; reloads when the branch changes.
-class AllAppointmentsCubit extends Cubit<AllAppointmentsState> {
-  AllAppointmentsCubit(this._timetable, this._schedule, this._clock)
-    : super(const AllAppointmentsState());
+class AllAppointmentsCubit extends Cubit<AllAppointmentsState>
+    implements AppointmentActions, AttendanceMarker, PhoneBookingActions {
+  AllAppointmentsCubit(
+    this._timetable,
+    this._schedule,
+    this._appointments,
+    this._clock, {
+    this.canCloseWithoutBooking = true,
+  }) : super(const AllAppointmentsState());
 
   final TimetableRepository _timetable;
   final ScheduleRepository _schedule;
+  final AppointmentRepository _appointments;
+  @override
+  final bool canCloseWithoutBooking;
   final Clock _clock;
   int _loadRevision = 0;
   int _requestRevision = 0;
@@ -28,7 +42,8 @@ class AllAppointmentsCubit extends Cubit<AllAppointmentsState> {
   /// Days a new range spans after «من»: «من» plus six.
   static const defaultRangeDays = 6;
 
-  DateTime get today => dateOnly(_clock.now());
+  DateTime get now => _clock.now();
+  DateTime get today => dateOnly(now);
   DateTime get firstDate => _addDays(today, -reachDays);
   DateTime get lastDate => _addDays(today, reachDays);
 
@@ -121,14 +136,25 @@ class AllAppointmentsCubit extends Cubit<AllAppointmentsState> {
     await _fetch();
   }
 
+  /// A «من» past «إلى» takes «إلى» with it, as in the demo.
   Future<void> setFrom(DateTime date) async {
     if (!_inReach(date)) return;
-    emit(state.copyWith(from: dateOnly(date)));
+    final from = dateOnly(date);
+    final to = state.to;
+    emit(
+      state.copyWith(
+        from: from,
+        to: to != null && to.isBefore(from) ? from : to,
+      ),
+    );
     await _fetch();
   }
 
+  /// «إلى» cannot be before «من».
   Future<void> setTo(DateTime date) async {
     if (!_inReach(date)) return;
+    final from = state.from;
+    if (from != null && dateOnly(date).isBefore(from)) return;
     emit(state.copyWith(to: dateOnly(date)));
     await _fetch();
   }
@@ -157,25 +183,76 @@ class AllAppointmentsCubit extends Cubit<AllAppointmentsState> {
   /// if any.
   Future<Failure?> openClosed(ClosedTime time) async {
     final branchId = state.branchId;
-    if (branchId == null || state.busy || !state.closed.contains(time)) {
+    if (branchId == null || !state.closed.contains(time)) {
       return const NotFoundFailure();
     }
+    return _change(
+      () => _schedule.openClosedSlot(
+        branchId,
+        time.doctor.id,
+        time.at,
+        blockId: time.id,
+      ),
+    );
+  }
+
+  @override
+  Future<Failure?> bookPhone(PhoneBookingRequest request) async {
+    if (request.branchId != state.branchId) {
+      return const ConflictFailure(code: 'schedule_changed');
+    }
+    return _change(() => _schedule.bookPhone(request));
+  }
+
+  @override
+  Future<Failure?> closeStart(
+    String branchId,
+    String doctorId,
+    DateTime at,
+  ) async {
+    if (branchId != state.branchId) {
+      return const ConflictFailure(code: 'schedule_changed');
+    }
+    return _change(() => _schedule.closeSlot(branchId, doctorId, at));
+  }
+
+  @override
+  Future<Failure?> cancel(String id, String reason) =>
+      _change(() => _appointments.cancel(id, reason));
+
+  @override
+  Future<Failure?> openPhoneSlot(String id) =>
+      _change(() => _appointments.openPhoneSlot(id));
+
+  @override
+  Future<Failure?> setAttendance(String id, AppointmentStatus status) =>
+      _change(() => _appointments.setAttendance(id, status));
+
+  /// One change at a time, then the view is read again. A conflict means
+  /// the screen is old, so the server is asked.
+  Future<Failure?> _change(Future<Result<Object?>> Function() request) async {
+    if (state.busy) return const ConflictFailure(code: 'booking_busy');
     final revision = _loadRevision;
     emit(state.copyWith(busy: true));
-    final result = await _schedule.openClosedSlot(
-      branchId,
-      time.doctor.id,
-      time.at,
-      blockId: time.id,
-    );
-    if (isClosed || revision != _loadRevision) return const NotFoundFailure();
-    emit(state.copyWith(busy: false));
-    if (result case Err(:final failure)) return failure;
-    await _fetch(silent: true);
-    if (!isClosed && revision == _loadRevision) {
-      emit(state.copyWith(revision: state.revision + 1));
+    final result = await request();
+    final failure = switch (result) {
+      Ok() => null,
+      Err(:final failure) => failure,
+    };
+    if (isClosed || revision != _loadRevision) return failure;
+    final stale = failure is ConflictFailure;
+    if (failure == null || stale) {
+      await _fetch(silent: true, fromServer: stale);
     }
-    return null;
+    if (!isClosed && revision == _loadRevision) {
+      emit(
+        state.copyWith(
+          busy: false,
+          revision: state.revision + (failure == null || stale ? 1 : 0),
+        ),
+      );
+    }
+    return failure;
   }
 
   void reset() => showBranchState(LoadStatus.loading, null);
@@ -224,8 +301,7 @@ class AllAppointmentsCubit extends Cubit<AllAppointmentsState> {
   ) async {
     final from = state.from;
     final to = state.to;
-    if (from == null || to == null || state.rangeInvalid) {
-      // Nothing to ask for until the period is fixed.
+    if (from == null || to == null) {
       emit(state.copyWith(status: LoadStatus.ready, items: const []));
       return null;
     }

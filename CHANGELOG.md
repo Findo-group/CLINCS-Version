@@ -6,6 +6,10 @@ follow SemVer 0.x until the first store release.
 ## [Unreleased]
 
 ### Changed
+- All appointments follows the demo (ADR 0023): bookings open their details with
+  attendance and cancel, a free start books by phone, several bookings share one
+  box, leave reads «إجازة», a hint sits over the table and «إلى» cannot go before
+  «من». Booking boxes fill the column like free ones.
 - Every marked appointment on Attendance has «تراجع», not only the ones marked on
   this visit; an earlier mark goes back to Confirmed.
 - The Attendance row follows the demo: the time on its own line, the patient, the

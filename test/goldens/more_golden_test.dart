@@ -111,15 +111,6 @@ void main() {
       (tester) => tap(tester, find.text('all_period_range'.tr())),
     ),
     (
-      'all_range_invalid',
-      () => page(const ShellAllAppointmentsPage()),
-      (tester) async {
-        await tap(tester, find.text('all_period_range'.tr()));
-        await sl<AllAppointmentsCubit>().setTo(DateTime(2026, 12, 5));
-        await tester.pumpAndSettle();
-      },
-    ),
-    (
       'all_closed',
       () => page(const ShellAllAppointmentsPage()),
       (tester) => tap(tester, find.byType(TextButton)),
