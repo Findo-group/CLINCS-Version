@@ -107,6 +107,11 @@ class ShellOfferFormPage extends StatelessWidget {
     ),
     child: OfferFormPage(
       catalogue: args.catalogue,
+      // The branch the offer is for, not the header's.
+      branchLabel: ShellHeader.labelOf(
+        context,
+        context.watch<BranchCubit>().state.copyWith(selectedId: args.branchId),
+      ),
       today: dateOnly(sl<Clock>().now()),
     ),
   );

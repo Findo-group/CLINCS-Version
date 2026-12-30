@@ -29,60 +29,99 @@ class OfferFormCard extends StatelessWidget {
   );
 }
 
-/// «كذا يطلع في برنامج المرضى»: «خصم ٢٠٪ على …» and until when.
+/// The offer as the patient app shows it: the discount, the department,
+/// the branch and the last day.
 class OfferFormPreview extends StatelessWidget {
   const OfferFormPreview({
     super.key,
-    required this.department,
-    required this.name,
+    required this.title,
+    required this.branchLabel,
     required this.percent,
     required this.until,
   });
 
-  /// The speciality, as the card's title; none for «أخرى».
-  final String? department;
-  final String name;
+  /// The department, or the clinic's own text for «أخرى».
+  final String title;
+  final String branchLabel;
   final int? percent;
   final DateTime? until;
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final texts = context.texts;
     final end = until;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: context.colors.primarySoft,
-        borderRadius: BorderRadius.circular(AppRadius.control),
+        border: Border.all(color: colors.line),
+        borderRadius: BorderRadius.circular(AppRadius.card),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.s12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: AppSpacing.s2,
-          children: [
-            if (department case final title?)
-              Text(
-                title,
-                style: texts.title.copyWith(color: context.colors.navy),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ColoredBox(
+                color: colors.warningSoft,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minWidth: 72),
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.s10),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          percentLabel(context, percent ?? 0),
+                          style: texts.title.copyWith(
+                            color: colors.warning,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          'offers_badge'.tr(),
+                          style: texts.label.copyWith(color: colors.warning),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
-            Text(
-              'offers_preview_title'.tr(
-                namedArgs: {
-                  'percent': percentLabel(context, percent ?? 0),
-                  'name': name,
-                },
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.s12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: AppSpacing.s2,
+                    children: [
+                      Text(
+                        title,
+                        style: texts.title.copyWith(
+                          color: colors.navy,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        branchLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: texts.caption.copyWith(color: colors.inkSoft),
+                      ),
+                      if (end != null)
+                        Text(
+                          'offers_preview_until'.tr(
+                            namedArgs: {
+                              'date': AppFormat.of(context).date(end),
+                            },
+                          ),
+                          style: texts.caption.copyWith(color: colors.muted),
+                        ),
+                    ],
+                  ),
+                ),
               ),
-              style: texts.body.copyWith(fontWeight: FontWeight.w600),
-            ),
-            Text(
-              'offers_preview_until'.tr(
-                namedArgs: {
-                  'date': end == null ? '—' : AppFormat.of(context).date(end),
-                },
-              ),
-              style: texts.caption.copyWith(color: context.colors.inkSoft),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

@@ -5,6 +5,17 @@ follow SemVer 0.x until the first store release.
 
 ## [Unreleased]
 
+### Changed (offers and ads)
+- «العروض» follows the demo: the publish bar, a confirmation before delete,
+  «موقوف من الإدارة», the demo's wording and a new patient preview card.
+- «اطلب إعلان» follows the demo: a calendar of booked and free days, 1 to 4
+  weeks, an optional picture, a +965 phone and the admin's contacts when the
+  server names them.
+
+### Fixed (ads)
+- «طلباتي» shows the booked period and the admin's message as the server
+  sends them.
+
 ### Fixed
 - «الإعدادات» keeps a pending or refused freeze, unfreeze, delete or restore
   request after a reload, and shows an approved delete with the visits left.

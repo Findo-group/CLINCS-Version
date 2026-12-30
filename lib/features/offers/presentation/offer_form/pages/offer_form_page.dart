@@ -26,11 +26,15 @@ import 'package:urclinic_clinic_app/features/offers/presentation/offers/widgets/
 class OfferFormPage extends StatefulWidget {
   const OfferFormPage({
     required this.catalogue,
+    required this.branchLabel,
     required this.today,
     super.key,
   });
 
   final Catalogue catalogue;
+
+  /// "[clinic] – [branch]", as patients see it on the offer.
+  final String branchLabel;
 
   final DateTime today;
 
@@ -240,20 +244,14 @@ class _OfferFormPageState extends State<OfferFormPage> {
                     title: 'offers_preview'.tr(),
                     children: [
                       OfferFormPreview(
-                        department: speciality == null || state.other
-                            ? null
-                            : localName(context, speciality.name),
-                        name: state.other
+                        title: state.other
                             ? state.text.trim().isEmpty
                                   ? 'offers_preview_text'.tr()
                                   : state.text.trim()
-                            : state.serviceIds.isEmpty
-                            ? 'offers_preview_service'.tr()
-                            : serviceNames(
-                                context,
-                                speciality,
-                                state.serviceIds,
-                              ),
+                            : speciality == null
+                            ? 'offers_speciality'.tr()
+                            : localName(context, speciality.name),
+                        branchLabel: widget.branchLabel,
                         percent: state.percentValue,
                         until: state.to,
                       ),

@@ -157,9 +157,10 @@ void main() {
     await tap(tester, find.text('إلى').last);
     await day(tester, '٢٠');
 
-    await reveal(tester, find.text('خصم ٢٥٪ على فينير'));
-    // The department is the title of the preview card too.
+    // The preview card: the department, then the branch.
+    await reveal(tester, find.text('لين ٢٠ ديسمبر'));
     expect(find.text('طب الأسنان التجميلي'), findsWidgets);
+    expect(find.text('عيادة النور للأسنان – حولي'), findsWidgets);
     await tap(tester, find.text('حفظ'));
     expect(find.byType(OffersPage), findsOneWidget);
     expect(
