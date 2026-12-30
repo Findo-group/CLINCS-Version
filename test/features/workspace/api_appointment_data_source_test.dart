@@ -1,9 +1,14 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:urclinic_clinic_app/core/error/app_exception.dart';
+import 'package:urclinic_clinic_app/core/error/failure.dart';
+import 'package:urclinic_clinic_app/core/result/result.dart';
 import 'package:urclinic_clinic_app/core/time/clock.dart';
+import 'package:urclinic_clinic_app/features/appointments/data/repositories/appointment_repository_impl.dart';
 import 'package:urclinic_clinic_app/features/appointments/domain/entities/appointment.dart';
 import 'package:urclinic_clinic_app/features/branches/domain/entities/branch.dart';
 import 'package:urclinic_clinic_app/features/workspace/data/datasources/api_appointment_data_source.dart';
@@ -155,6 +160,114 @@ void main() {
     final a = first(await source.today('1'));
     expect(a.status, AppointmentStatus.cancelled);
     expect(a.cancelReason, 'الطبيب مسافر');
+  });
+
+  group('POST /appointments/cancel', () {
+    // Answers the cancel request with [answer] and the workspace otherwise.
+    List<RequestOptions> answerCancel(
+      ResponseBody Function() answer, {
+      Map<String, Object?>? workspace,
+    }) {
+      final sent = <RequestOptions>[];
+      adapter.respond = (request) {
+        if (request.path == '/bootstrap') {
+          return jsonResponse(200, workspace ?? _workspace);
+        }
+        sent.add(request);
+        return answer();
+      };
+      return sent;
+    }
+
+    test('sends the same body as the clinic website', () async {
+      final sent = answerCancel(
+        emptyResponse,
+        workspace: {
+          ..._workspace,
+          'appointments': [_appointment(129, 1, '2027-01-15', '10:00')],
+        },
+      );
+      await source.cancel('129', 'no reason');
+
+      final request = sent.single;
+      expect(request.method, 'POST');
+      expect(request.path, '/appointments/cancel');
+      // The id is a number in a list, not text.
+      expect(jsonEncode(request.data), '{"ids":[129],"reason":"no reason"}');
+      expect(request.contentType, contains('application/json'));
+      // The app signs in with a token, the website with cookies.
+      expect(request.headers['Authorization'], 'Bearer token');
+    });
+
+    test('the repository trims the reason', () async {
+      final sent = answerCancel(emptyResponse);
+      final result = await AppointmentRepositoryImpl(
+        source,
+      ).cancel('1', '  no reason \n');
+      expect(result, isA<Ok<Appointment>>());
+      expect((sent.single.data as Map<String, Object?>)['reason'], 'no reason');
+    });
+
+    test('only the chosen appointment is cancelled', () async {
+      answerCancel(emptyResponse);
+      await source.cancel('1', 'no reason');
+      final day = await source.today('1');
+      expect(
+        {for (final a in day.appointments) a.id: a.status},
+        {'1': AppointmentStatus.cancelled, '2': AppointmentStatus.confirmed},
+      );
+    });
+
+    test('an appointment missing from the snapshot is not sent', () async {
+      final sent = answerCancel(emptyResponse);
+      final result = await AppointmentRepositoryImpl(
+        source,
+      ).cancel('99', 'no reason');
+      expect((result as Err<Appointment>).failure, isA<NotFoundFailure>());
+      expect(sent, isEmpty);
+    });
+
+    for (final (status, failure) in [
+      (403, isA<ServerFailure>()),
+      (404, isA<NotFoundFailure>()),
+      (409, isA<ConflictFailure>()),
+      (422, isA<ValidationFailure>()),
+      (500, isA<ServerFailure>()),
+    ]) {
+      test('a $status is a failure and the appointment stays', () async {
+        final sent = answerCancel(
+          () => jsonResponse(status, {'message': 'refused'}),
+        );
+        final result = await AppointmentRepositoryImpl(
+          source,
+        ).cancel('1', 'no reason');
+        expect((result as Err<Appointment>).failure, failure);
+        expect(sent, hasLength(1));
+        final a = first(await source.today('1'));
+        expect(a.status, AppointmentStatus.confirmed);
+        expect(a.cancelReason, isNull);
+      });
+    }
+
+    test('an ended session (401) is an unauthorized failure', () async {
+      answerCancel(() => jsonResponse(401, {'message': 'unauthenticated'}));
+      final result = await AppointmentRepositoryImpl(
+        source,
+      ).cancel('1', 'no reason');
+      expect((result as Err<Appointment>).failure, isA<UnauthorizedFailure>());
+    });
+
+    test('no connection is a network failure and nothing changes', () async {
+      answerCancel(() => throw const SocketException('offline'));
+      final result = await AppointmentRepositoryImpl(
+        source,
+      ).cancel('1', 'no reason');
+      expect((result as Err<Appointment>).failure, isA<NetworkFailure>());
+      expect(
+        first(await source.today('1')).status,
+        AppointmentStatus.confirmed,
+      );
+    });
   });
 
   test('opening a phone booking time deletes it from the day', () async {
