@@ -151,6 +151,9 @@ void main() {
 
       await tester.tap(find.text('More'));
       await tester.pumpAndSettle();
+      // The branch toast sits over the bottom of the page: wait it out.
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
       final logout = find.text('Log out');
       await tester.ensureVisible(logout);
       await tester.pumpAndSettle();

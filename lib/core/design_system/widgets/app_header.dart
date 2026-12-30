@@ -6,13 +6,12 @@ import 'package:urclinic_clinic_app/core/design_system/icons/app_icons.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/header_button.dart';
 import 'package:urclinic_clinic_app/core/text/app_format.dart';
 
-/// Padding of the blue header (canvas: 14 top, 16 sides, 38 bottom so the
-/// body can rise 24 over it).
+/// Padding of the blue header (the demo: 16 top, 16 sides, 14 bottom).
 const headerPadding = EdgeInsetsDirectional.fromSTEB(
   AppSpacing.s16,
-  AppSpacing.s14,
   AppSpacing.s16,
-  38,
+  AppSpacing.s16,
+  AppSpacing.s14,
 );
 
 /// Header of the four main screens (the demo's top bar): the branch box
