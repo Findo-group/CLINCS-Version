@@ -95,6 +95,18 @@ void main() {
     expect(cubit.state.needingAttendance(now), hasLength(2));
   });
 
+  test('an appointment marked earlier can be undone too', () async {
+    final earlier = cubit.state.appointments.firstWhere(
+      (a) => a.status == AppointmentStatus.attended && !a.isPhone,
+    );
+    expect(cubit.state.marked, isEmpty);
+
+    expect(await cubit.undoAttendance(earlier.id), isNull);
+    final back = cubit.state.appointments.firstWhere((a) => a.id == earlier.id);
+    expect(back.status, AppointmentStatus.confirmed);
+    expect(back.needsAttendance(now), isTrue);
+  });
+
   test('a failed save puts the row back', () async {
     final failing = _FailingAttendance();
     when(

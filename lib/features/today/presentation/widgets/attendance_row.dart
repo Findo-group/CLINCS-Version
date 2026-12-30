@@ -45,7 +45,9 @@ class AttendanceRow extends StatelessWidget {
     final actions = AttendanceActions.maybe(
       appointment: a,
       now: now,
-      markedIds: markedIds,
+      // Every marked appointment can be undone (the demo), not only the
+      // ones marked on this visit.
+      markedIds: a.isMarked && !a.isPhone ? {...markedIds, a.id} : markedIds,
       stretch: true,
       inline: true,
     );

@@ -157,14 +157,14 @@ class TodayCubit extends Cubit<TodayState> implements AppointmentActions {
     return _saveAttendance(id, status, previous: before.status);
   }
 
-  /// «تراجع»: back to "Confirmed", so it needs attendance again (R16).
+  /// «تراجع»: back to what it was before the mark made here, or to
+  /// "Confirmed" for one marked earlier, so it needs attendance again (R16).
   Future<Failure?> undoAttendance(String id) async {
     final current = _appointment(id);
-    final before = state.marked[id];
-    if (before == null || current == null || !_isMarkedStatus(current.status)) {
+    if (current == null || !_isMarkedStatus(current.status)) {
       return const ConflictFailure();
     }
-    return _saveAttendance(id, before);
+    return _saveAttendance(id, state.marked[id] ?? AppointmentStatus.confirmed);
   }
 
   static bool _isMarkedStatus(AppointmentStatus status) =>

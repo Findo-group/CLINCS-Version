@@ -226,8 +226,11 @@ void main() {
       find.byType(AttendanceRow),
       findsNWidgets(after.attended + after.notAttended),
     );
-    // The toast has its own «تراجع»; the row's is a button.
-    expect(find.widgetWithText(AppButton, 'تراجع'), findsOneWidget);
+    // Every marked row has «تراجع» (the toast has its own, not a button).
+    expect(
+      find.widgetWithText(AppButton, 'تراجع'),
+      findsNWidgets(after.attended + after.notAttended),
+    );
   });
 
   testWidgets('a branch not yet published says why it is empty', (
