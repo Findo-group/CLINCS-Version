@@ -8,10 +8,9 @@ import 'package:urclinic_clinic_app/core/design_system/app_spacing.dart';
 import 'package:urclinic_clinic_app/core/design_system/app_theme_context.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/app_button.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/app_select.dart';
+import 'package:urclinic_clinic_app/core/design_system/widgets/app_sheet.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/app_text_field.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/app_toast.dart';
-import 'package:urclinic_clinic_app/core/design_system/widgets/header_layout.dart';
-import 'package:urclinic_clinic_app/core/design_system/widgets/nested_header.dart';
 import 'package:urclinic_clinic_app/core/error/failure.dart';
 import 'package:urclinic_clinic_app/core/l10n/failure_l10n.dart';
 import 'package:urclinic_clinic_app/core/text/app_format.dart';
@@ -72,28 +71,61 @@ final class PhoneBookingArgs {
   final PhoneDraft? draft;
 }
 
-/// How the form closed. [draft] is set when the start was taken and the
-/// clinic chose another time.
+/// How the sheet closed. [draft] is set when the start was taken and the
+/// clinic chose another time; [message] is the toast to show once the sheet
+/// is gone (a toast would sit behind it).
 final class PhoneBookingResult {
-  const PhoneBookingResult({this.draft});
+  const PhoneBookingResult({this.draft, this.message});
 
   final PhoneDraft? draft;
+  final String? message;
 }
 
-/// «حجز بالتلفون» (R20, R69, canvas PhoneBooking): doctor, date and time
-/// are set; the speciality only when the doctor has more than one; then
-/// name, date of birth, Civil ID and phone number. Saved at once.
-class PhoneBookingPage extends StatefulWidget {
-  const PhoneBookingPage({required this.args, required this.now, super.key});
+/// «حجز بالتلفون» as a bottom sheet (the demo): opens for a free start and
+/// shows the toast for what was done in it.
+Future<PhoneBookingResult?> showPhoneBooking(
+  BuildContext context, {
+  required ScheduleCubit cubit,
+  required PhoneBookingArgs args,
+  required DateTime Function() now,
+}) async {
+  final format = AppFormat.of(context);
+  final result = await showAppSheet<PhoneBookingResult>(
+    context: context,
+    title: 'phone_title'.tr(),
+    subtitle: 'phone_subtitle'.tr(
+      namedArgs: {
+        'doctor': doctorTitle(context, args.doctor),
+        'date': format.date(args.at, withWeekday: true),
+        'time': format.time(args.at),
+      },
+    ),
+    builder: (_) => BlocProvider<ScheduleCubit>.value(
+      value: cubit,
+      child: PhoneBookingForm(args: args, now: now),
+    ),
+  );
+  final message = result?.message;
+  if (message != null && context.mounted) {
+    AppToast.show(context, message: message);
+  }
+  return result;
+}
+
+/// The form inside the sheet (R20, R69): doctor, date and time are set;
+/// the speciality only when the doctor has more than one; then name, date of
+/// birth, Civil ID and phone number. Saved at once.
+class PhoneBookingForm extends StatefulWidget {
+  const PhoneBookingForm({required this.args, required this.now, super.key});
 
   final PhoneBookingArgs args;
   final DateTime Function() now;
 
   @override
-  State<PhoneBookingPage> createState() => _PhoneBookingPageState();
+  State<PhoneBookingForm> createState() => _PhoneBookingFormState();
 }
 
-class _PhoneBookingPageState extends State<PhoneBookingPage> {
+class _PhoneBookingFormState extends State<PhoneBookingForm> {
   late final PhoneDraft _start = widget.args.draft ?? const PhoneDraft();
   late Speciality? _speciality = _initialSpeciality();
   late final _name = TextEditingController(text: _start.name);
@@ -103,6 +135,9 @@ class _PhoneBookingPageState extends State<PhoneBookingPage> {
   late int? _month = _start.month;
   late int? _year = _start.year;
   Map<String, String> _errors = const {};
+
+  /// A refusal that is not about one field, shown in the sheet.
+  String? _formError;
   String? _idempotencyKey;
 
   Doctor get _doctor => widget.args.doctor;
@@ -174,8 +209,11 @@ class _PhoneBookingPageState extends State<PhoneBookingPage> {
 
   void _clear(String field) {
     _idempotencyKey = null;
-    if (_errors.containsKey(field)) {
-      setState(() => _errors = {..._errors}..remove(field));
+    if (_errors.containsKey(field) || _formError != null) {
+      setState(() {
+        _errors = {..._errors}..remove(field);
+        _formError = null;
+      });
     }
   }
 
@@ -203,16 +241,16 @@ class _PhoneBookingPageState extends State<PhoneBookingPage> {
     );
     if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
     if (failure == null) {
-      AppToast.show(
-        context,
-        message: 'phone_booked'.tr(
-          namedArgs: {
-            'time': AppFormat.of(context).time(widget.args.at),
-            'name': name,
-          },
+      Navigator.of(context).pop(
+        PhoneBookingResult(
+          message: 'phone_booked'.tr(
+            namedArgs: {
+              'time': AppFormat.of(context).time(widget.args.at),
+              'name': name,
+            },
+          ),
         ),
       );
-      Navigator.of(context).pop(const PhoneBookingResult());
       return;
     }
     if (failure is ConflictFailure && failure.isSlotTaken) {
@@ -230,13 +268,10 @@ class _PhoneBookingPageState extends State<PhoneBookingPage> {
       return;
     }
     if (failure is ValidationFailure && _applyFieldErrors(failure)) return;
-    if (failure.code == 'schedule_changed') {
-      AppToast.show(context, message: 'phone_form_changed'.tr());
-      return;
-    }
-    AppToast.show(
-      context,
-      message: failure is ConflictFailure
+    setState(
+      () => _formError = failure.code == 'schedule_changed'
+          ? 'phone_form_changed'.tr()
+          : failure is ConflictFailure
           ? 'phone_booking_conflict'.tr()
           : failure.localizedMessage,
     );
@@ -277,119 +312,102 @@ class _PhoneBookingPageState extends State<PhoneBookingPage> {
     }
     if (cubit.state.branchId != widget.args.branchId ||
         cubit.state.doctorId != _doctor.id) {
-      AppToast.show(context, message: 'phone_form_changed'.tr());
+      setState(() => _formError = 'phone_form_changed'.tr());
       return;
     }
     final failure = await cubit.closeSlot(widget.args.at);
     if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
-    AppToast.show(
-      context,
-      message:
-          failure?.localizedMessage ??
-          'phone_closed'.tr(
-            namedArgs: {'time': AppFormat.of(context).time(widget.args.at)},
-          ),
-    );
     if (failure == null ||
         (failure is ConflictFailure && failure.isSlotTaken)) {
-      Navigator.of(context).pop(const PhoneBookingResult());
+      Navigator.of(context).pop(
+        PhoneBookingResult(
+          message:
+              failure?.localizedMessage ??
+              'phone_closed'.tr(
+                namedArgs: {'time': AppFormat.of(context).time(widget.args.at)},
+              ),
+        ),
+      );
+      return;
     }
+    setState(() => _formError = failure.localizedMessage);
   }
 
   @override
   Widget build(BuildContext context) {
     final format = AppFormat.of(context);
-    final at = widget.args.at;
     final busy = context.select((ScheduleCubit cubit) => cubit.state.busy);
     final canClose =
         context.read<ScheduleCubit>().canCloseWithoutBooking &&
         widget.args.availabilityKnown;
     final loading = busy ? 'common_loading'.tr() : null;
-    return HeaderLayout(
-      header: NestedHeader(
-        title: 'phone_title'.tr(),
-        subtitle: 'phone_subtitle'.tr(
-          namedArgs: {
-            'doctor': doctorTitle(context, _doctor),
-            'date': format.date(at, withWeekday: true),
-            'time': format.time(at),
-          },
-        ),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.s16),
+    return IgnorePointer(
+      ignoring: busy,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.s14,
         children: [
-          if (!widget.args.availabilityKnown) ...[
+          if (!widget.args.availabilityKnown)
             Text(
               'phone_check_availability'.tr(),
               style: context.texts.body.copyWith(color: context.colors.muted),
             ),
-            const SizedBox(height: AppSpacing.s12),
-          ],
-          IgnorePointer(
-            ignoring: busy,
-            child: Container(
-              padding: const EdgeInsets.all(AppSpacing.s16),
-              decoration: BoxDecoration(
-                color: context.scheme.surface,
-                borderRadius: BorderRadius.circular(AppRadius.card),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: AppSpacing.s16,
-                children: [
-                  if (_doctor.specialities.length > 1 ||
-                      _errors.containsKey('speciality'))
-                    _specialityField(context),
-                  AppTextField(
-                    label: 'phone_name'.tr(),
-                    required: true,
-                    controller: _name,
-                    placeholder: 'phone_name_placeholder'.tr(),
-                    textInputAction: TextInputAction.next,
-                    readOnly: busy,
-                    errorText: _errors['name'],
-                    onChanged: (_) => _clear('name'),
-                  ),
-                  _birthDateField(context, format),
-                  AppTextField(
-                    label: 'phone_civil_id'.tr(),
-                    required: true,
-                    controller: _civilId,
-                    keyboardType: TextInputType.number,
-                    textInputAction: TextInputAction.next,
-                    textDirection: TextDirection.ltr,
-                    readOnly: busy,
-                    errorText: _errors['civilId'],
-                    onChanged: (_) => _clear('civilId'),
-                  ),
-                  AppTextField(
-                    label: 'phone_number'.tr(),
-                    required: true,
-                    controller: _phone,
-                    prefixText: '+965',
-                    placeholder: '5000 0000',
-                    keyboardType: TextInputType.phone,
-                    textDirection: TextDirection.ltr,
-                    readOnly: busy,
-                    errorText: _errors['phone'],
-                    onChanged: (_) => _clear('phone'),
-                  ),
-                ],
+          if (_doctor.specialities.length > 1 ||
+              _errors.containsKey('speciality'))
+            _specialityField(context),
+          AppTextField(
+            label: 'phone_name'.tr(),
+            required: true,
+            controller: _name,
+            placeholder: 'phone_name_placeholder'.tr(),
+            textInputAction: TextInputAction.next,
+            readOnly: busy,
+            errorText: _errors['name'],
+            onChanged: (_) => _clear('name'),
+          ),
+          _birthDateField(context, format),
+          // Gate ب١: the backend still requires it (docs/api).
+          AppTextField(
+            label: 'phone_civil_id'.tr(),
+            required: true,
+            controller: _civilId,
+            keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.next,
+            textDirection: TextDirection.ltr,
+            readOnly: busy,
+            errorText: _errors['civilId'],
+            onChanged: (_) => _clear('civilId'),
+          ),
+          AppTextField(
+            label: 'phone_number'.tr(),
+            required: true,
+            controller: _phone,
+            prefixText: '+965',
+            placeholder: '5000 0000',
+            keyboardType: TextInputType.phone,
+            textDirection: TextDirection.ltr,
+            readOnly: busy,
+            errorText: _errors['phone'],
+            onChanged: (_) => _clear('phone'),
+          ),
+          if (_formError != null)
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                _formError!,
+                style: context.texts.caption.copyWith(
+                  color: context.colors.danger,
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: AppSpacing.s16),
           AppButton(
             label: 'phone_book'.tr(),
             onPressed: _book,
             disabledReason: loading,
           ),
-          const SizedBox(height: AppSpacing.s6),
           AppButton(
             label: 'phone_close'.tr(),
-            variant: AppButtonVariant.tertiary,
-            size: AppButtonSize.medium,
+            variant: AppButtonVariant.outlined,
             onPressed: _close,
             disabledReason:
                 loading ?? (canClose ? null : 'phone_close_unavailable'.tr()),

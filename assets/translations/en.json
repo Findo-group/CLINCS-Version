@@ -358,7 +358,7 @@
   "phone_field_invalid": "Check this field and try again",
   "phone_booking_conflict": "The booking could not be confirmed. Try again.",
   "phone_form_changed": "The branch or doctor changed. Go back to the schedule and choose a time again.",
-  "phone_book": "Book the time",
+  "phone_book": "Save",
   "phone_close": "Close the time without a booking",
   "phone_required": "This field is required",
   "phone_pick_day": "Choose the day",

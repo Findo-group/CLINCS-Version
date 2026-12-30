@@ -15,7 +15,8 @@ import 'package:urclinic_clinic_app/features/appointments/domain/repositories/sc
 import 'package:urclinic_clinic_app/features/branches/presentation/cubit/branch_cubit.dart';
 import 'package:urclinic_clinic_app/features/notifications/presentation/cubit/notifications_cubit.dart';
 import 'package:urclinic_clinic_app/features/schedule/presentation/cubit/schedule_cubit.dart';
-import 'package:urclinic_clinic_app/features/schedule/presentation/pages/phone_booking_page.dart';
+import 'package:urclinic_clinic_app/features/schedule/presentation/widgets/phone_booking_sheet.dart';
+import 'package:urclinic_clinic_app/features/schedule/presentation/widgets/schedule_parts.dart';
 import 'package:urclinic_clinic_app/features/today/presentation/cubit/today_cubit.dart';
 
 import '../helpers/golden.dart';
@@ -81,7 +82,7 @@ void main() {
         future: sl<ScheduleRepository>().doctors('hawalli'),
         builder: (context, snapshot) => snapshot.data == null
             ? const SizedBox()
-            : PhoneBookingPage(
+            : PhoneBookingForm(
                 now: sl<Clock>().now,
                 args: PhoneBookingArgs(
                   branchId: 'hawalli',
@@ -103,22 +104,17 @@ void main() {
   final states = <(String, Widget Function(), _Act?)>[
     ('day', schedule, null),
     ('loading', () => schedule(load: false), null),
-    (
-      'full_day',
-      schedule,
-      (tester) => tap(tester, find.text('sched_full'.tr()).first),
-    ),
     ('unpublished', () => schedule(branch: 'salmiya'), null),
     ('frozen', () => schedule(branch: 'jahra'), null),
     (
       'doctor_picker',
       schedule,
-      (tester) => tap(tester, find.text('sched_change'.tr())),
+      (tester) => tap(tester, find.byType(PickerField).last),
     ),
     (
       'date_picker',
       schedule,
-      (tester) => tap(tester, find.text('sched_other_date'.tr())),
+      (tester) => tap(tester, find.byType(PickerField).first),
     ),
     ('phone_form', phone, null),
     (

@@ -24,7 +24,6 @@ import 'package:urclinic_clinic_app/core/time/clock.dart';
 import 'package:urclinic_clinic_app/features/auth/presentation/session/session_cubit.dart';
 import 'package:urclinic_clinic_app/features/doctors/presentation/doctor_form/pages/doctor_form_args.dart';
 import 'package:urclinic_clinic_app/features/offers/presentation/offer_form/pages/offer_form_args.dart';
-import 'package:urclinic_clinic_app/features/schedule/presentation/pages/phone_booking_page.dart';
 import 'package:urclinic_clinic_app/features/today/presentation/pages/attendance_page.dart';
 
 /// The app's routes. The four tabs are branches of one
@@ -49,19 +48,7 @@ GoRouter buildAppRouter({required SessionCubit session, Listenable? refresh}) =>
               (_) => const ShellTodayPage(),
               pages: [_attendance, _allAppointments],
             ),
-            _tab(
-              AppRoutes.schedule,
-              (_) => const ShellSchedulePage(),
-              pages: [
-                GoRoute(
-                  path: AppRoutes.phoneBooking,
-                  builder: (context, state) => PhoneBookingPage(
-                    args: state.extra! as PhoneBookingArgs,
-                    now: sl<Clock>().now,
-                  ),
-                ),
-              ],
-            ),
+            _tab(AppRoutes.schedule, (_) => const ShellSchedulePage()),
             _tab(AppRoutes.emergency, (_) => const ShellEmergencyPage()),
             _tab(
               AppRoutes.more,

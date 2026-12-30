@@ -13,7 +13,7 @@ import 'package:urclinic_clinic_app/core/text/app_format.dart';
 import 'package:urclinic_clinic_app/features/appointments/domain/entities/schedule.dart';
 import 'package:urclinic_clinic_app/features/schedule/presentation/cubit/schedule_cubit.dart';
 import 'package:urclinic_clinic_app/features/schedule/presentation/cubit/schedule_state.dart';
-import 'package:urclinic_clinic_app/features/schedule/presentation/pages/phone_booking_page.dart';
+import 'package:urclinic_clinic_app/features/schedule/presentation/widgets/phone_booking_sheet.dart';
 import 'package:urclinic_clinic_app/features/schedule/presentation/widgets/schedule_day_section.dart';
 import 'package:urclinic_clinic_app/features/schedule/presentation/widgets/schedule_parts.dart';
 import 'package:urclinic_clinic_app/features/schedule/presentation/widgets/schedule_sheets.dart';
@@ -28,7 +28,6 @@ typedef ScheduleNotice = ({String title, String text});
 class SchedulePage extends StatefulWidget {
   const SchedulePage({
     required this.now,
-    required this.onOpenPhoneBooking,
     required this.top,
     this.notice,
     super.key,
@@ -38,10 +37,6 @@ class SchedulePage extends StatefulWidget {
 
   /// The branch status bar, drawn first.
   final Widget top;
-
-  /// Opens the phone form for a free start.
-  final Future<PhoneBookingResult?> Function(PhoneBookingArgs args)
-  onOpenPhoneBooking;
 
   /// The branch takes no bookings: shown instead of the schedule.
   final ScheduleNotice? notice;
@@ -204,8 +199,11 @@ class _SchedulePageState extends State<SchedulePage> {
         return;
       case SlotKind.free || SlotKind.unverified:
         final kept = _draft;
-        final result = await widget.onOpenPhoneBooking(
-          PhoneBookingArgs(
+        final result = await showPhoneBooking(
+          context,
+          cubit: cubit,
+          now: widget.now,
+          args: PhoneBookingArgs(
             branchId: branchId,
             doctor: doctor,
             at: slot.at,

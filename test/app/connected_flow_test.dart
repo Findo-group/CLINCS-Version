@@ -24,8 +24,8 @@ import 'package:urclinic_clinic_app/features/notifications/data/datasources/mock
 import 'package:urclinic_clinic_app/features/notifications/domain/repositories/notification_permission.dart';
 import 'package:urclinic_clinic_app/features/patients/presentation/pages/patients_page.dart';
 import 'package:urclinic_clinic_app/features/patients/presentation/widgets/patient_card.dart';
-import 'package:urclinic_clinic_app/features/schedule/presentation/pages/phone_booking_page.dart';
 import 'package:urclinic_clinic_app/features/schedule/presentation/pages/schedule_page.dart';
+import 'package:urclinic_clinic_app/features/schedule/presentation/widgets/phone_booking_sheet.dart';
 import 'package:urclinic_clinic_app/features/today/presentation/cubit/today_cubit.dart';
 import 'package:urclinic_clinic_app/features/today/presentation/pages/attendance_page.dart';
 import 'package:urclinic_clinic_app/features/today/presentation/pages/today_page.dart';
@@ -361,7 +361,7 @@ void main() {
       await tester.ensureVisible(unconfirmed);
       await tester.tap(unconfirmed);
       await tester.pumpAndSettle();
-      expect(find.byType(PhoneBookingPage), findsOneWidget);
+      expect(find.byType(PhoneBookingForm), findsOneWidget);
       expect(
         find.text(
           'The server checks whether this time is available when you book.',
@@ -443,7 +443,7 @@ void main() {
         ),
       );
       await tap(find.text('4 open'));
-      final form = find.byType(PhoneBookingPage);
+      final form = find.byType(PhoneBookingForm);
       expect(
         find.text('Closing a time is currently unavailable in the app.'),
         findsOneWidget,
@@ -471,7 +471,7 @@ void main() {
       await pick('Year', '1990');
       await enter(1, '٠١٢٣٤٥٦٧٨٩٠١');
       await enter(2, '50001234');
-      final book = find.widgetWithText(AppButton, 'Book the time');
+      final book = find.widgetWithText(AppButton, 'Save');
       await tap(book);
       expect(tester.widget<AppButton>(book).disabledReason, 'Loading');
       await tap(book);

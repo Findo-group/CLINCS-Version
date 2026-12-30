@@ -19,7 +19,6 @@ abstract final class AppRoutes {
   static const createQuery = 'create';
   static const attendance = 'attendance';
   static const allAppointments = 'all-appointments';
-  static const phoneBooking = 'phone-booking';
   static const patients = 'patients';
   static const doctors = 'doctors';
   static const doctorForm = 'doctor';

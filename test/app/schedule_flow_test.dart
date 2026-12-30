@@ -5,8 +5,8 @@ import 'package:urclinic_clinic_app/core/design_system/widgets/app_tab_bar.dart'
 import 'package:urclinic_clinic_app/core/di/service_locator.dart';
 import 'package:urclinic_clinic_app/core/l10n/app_locales.dart';
 import 'package:urclinic_clinic_app/features/branches/presentation/cubit/branch_cubit.dart';
-import 'package:urclinic_clinic_app/features/schedule/presentation/pages/phone_booking_page.dart';
 import 'package:urclinic_clinic_app/features/schedule/presentation/pages/schedule_page.dart';
+import 'package:urclinic_clinic_app/features/schedule/presentation/widgets/phone_booking_sheet.dart';
 import 'package:urclinic_clinic_app/features/schedule/presentation/widgets/schedule_parts.dart';
 
 import '../helpers/auth_fakes.dart';
@@ -25,7 +25,7 @@ void main() {
   Future<void> tap(WidgetTester tester, Finder finder) async {
     // Pages build lazily: scroll to what is below.
     if (finder.evaluate().isEmpty) {
-      final form = find.byType(PhoneBookingPage);
+      final form = find.byType(PhoneBookingForm);
       final page = form.evaluate().isEmpty ? find.byType(SchedulePage) : form;
       await tester.scrollUntilVisible(
         finder,
@@ -71,7 +71,7 @@ void main() {
     await tap(
       tester,
       find.descendant(
-        of: find.byType(PhoneBookingPage),
+        of: find.byType(PhoneBookingForm),
         matching: find.text(select),
       ),
     );
@@ -164,10 +164,10 @@ void main() {
     await start(tester);
     final free = find.text('متاح').evaluate().length;
     await tap(tester, find.text('٧:٠٠'));
-    expect(find.byType(PhoneBookingPage), findsOneWidget);
+    expect(find.byType(PhoneBookingForm), findsOneWidget);
     expect(find.text('حجز بالتلفون'), findsOneWidget);
 
-    await tap(tester, find.text('احجز الوقت'));
+    await tap(tester, find.text('حفظ'));
     expect(find.text('هالخانة مطلوبة'), findsNWidgets(5));
 
     final civilId = find.byType(TextField).at(1);
@@ -178,14 +178,14 @@ void main() {
     await pick(tester, 'اليوم', '٣١');
     await pick(tester, 'الشهر', 'أبريل');
     await pick(tester, 'السنة', '٢٠٢٠');
-    await tap(tester, find.text('احجز الوقت'));
+    await tap(tester, find.text('حفظ'));
     expect(find.text('التاريخ غلط. تأكد من اليوم والشهر.'), findsOneWidget);
     expect(find.text('الرقم لازم ٨ أرقام'), findsOneWidget);
     expect(find.text('الرقم المدني لازم ١٢ رقم'), findsOneWidget);
 
     await fillForm(tester, day: '٣١', monthAndYear: false);
-    await tap(tester, find.text('احجز الوقت'));
-    expect(find.byType(PhoneBookingPage), findsNothing);
+    await tap(tester, find.text('حفظ'));
+    expect(find.byType(PhoneBookingForm), findsNothing);
     expect(inToast('انحجز ٧:٠٠ مساءً لـ مريم الكندري'), findsOneWidget);
     expect(find.text('مريم الكندري'), findsOneWidget);
     expect(find.text('متاح').evaluate().length, free - 1);
@@ -204,11 +204,11 @@ void main() {
     await start(tester);
     await tap(tester, find.text('٦:٣٠'));
     await fillForm(tester);
-    await tap(tester, find.text('احجز الوقت'));
+    await tap(tester, find.text('حفظ'));
     expect(find.text('هالوقت انحجز قبل شوي'), findsOneWidget);
 
     await tap(tester, find.text('اختار وقت ثاني'));
-    expect(find.byType(PhoneBookingPage), findsNothing);
+    expect(find.byType(PhoneBookingForm), findsNothing);
     // 7:00 went to the other caller.
 
     await tap(tester, find.text('٧:٣٠'));
@@ -218,7 +218,7 @@ void main() {
       '٠١٢٣٤٥٦٧٨٩٠١',
     );
     expect(find.text('٥٠٠٠١٢٣٤'), findsNothing);
-    await tap(tester, find.text('احجز الوقت'));
+    await tap(tester, find.text('حفظ'));
     expect(inToast('انحجز ٧:٣٠ مساءً لـ مريم الكندري'), findsOneWidget);
   });
 
@@ -272,8 +272,8 @@ void main() {
     expect(tester.takeException(), isNull);
     final ar = layout.locale.languageCode == 'ar';
     await tap(tester, find.text(ar ? '٧:٠٠' : '7:00'));
-    expect(find.byType(PhoneBookingPage), findsOneWidget);
-    await tap(tester, find.text(ar ? 'احجز الوقت' : 'Book the time'));
+    expect(find.byType(PhoneBookingForm), findsOneWidget);
+    await tap(tester, find.text(ar ? 'حفظ' : 'Save'));
     expect(tester.takeException(), isNull);
   });
 }

@@ -1,14 +1,12 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 import 'package:urclinic_clinic_app/app/router/app_routes.dart';
 import 'package:urclinic_clinic_app/app/shell/shell_profile_page.dart';
 import 'package:urclinic_clinic_app/core/di/service_locator.dart';
 import 'package:urclinic_clinic_app/core/time/clock.dart';
 import 'package:urclinic_clinic_app/features/branches/domain/entities/branch.dart';
 import 'package:urclinic_clinic_app/features/branches/presentation/cubit/branch_cubit.dart';
-import 'package:urclinic_clinic_app/features/schedule/presentation/pages/phone_booking_page.dart';
 import 'package:urclinic_clinic_app/features/schedule/presentation/pages/schedule_page.dart';
 
 /// Schedule for the selected branch, with its status bar on top (the demo
@@ -47,10 +45,6 @@ class ShellSchedulePage extends StatelessWidget {
         ),
         _ => null,
       },
-      onOpenPhoneBooking: (args) => context.push<PhoneBookingResult>(
-        '$_root/${AppRoutes.phoneBooking}',
-        extra: args,
-      ),
     );
   }
 }

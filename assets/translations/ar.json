@@ -367,7 +367,7 @@
   "phone_field_invalid": "تأكد من هالخانة وحاول مرة ثانية",
   "phone_booking_conflict": "تعذّر تأكيد الحجز. حاول مرة ثانية.",
   "phone_form_changed": "تغيّر الفرع أو الطبيب. ارجع للجدول واختار الوقت مرة ثانية.",
-  "phone_book": "احجز الوقت",
+  "phone_book": "حفظ",
   "phone_close": "تسكير الوقت بدون حجز",
   "phone_required": "هالخانة مطلوبة",
   "phone_pick_day": "اختار اليوم",
