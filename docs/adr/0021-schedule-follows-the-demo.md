@@ -18,6 +18,9 @@ the clinic app (`docs/DEMO_ALIGNMENT_PLAN.md`). Some rows of
 | Colour key | Five kinds, «متاح، اضغطه للحجز بالتلفون» | Four kinds: «متاح», «من البرنامج», «بالتلفون», «مسكّر» |
 | Off day, leave day | A title and «اختار يوم ثاني أو طبيب ثاني.» | One line each: «ما في أوقات بهاليوم», «الطبيب في إجازة بهاليوم» |
 | Status bar | Not on Schedule | On all four tabs |
+| Appointment sheet | A lead line, a «when» card, a separate cancel sheet; cancel for any confirmed one | «موعد #N», a facts list, the medical file, the reason box inside the same sheet; cancel only for one still to come (D-027 closed) |
+| Phone booking and closed time sheets | A note and a neutral button | «حجز بالتلفون» with the facts, «وقت مسكّر» with its note; «فتح الوقت» in red outline |
+| Closing a time | Disabled (no backend path) | Sends the clinic site's `POST /phone-bookings` with a reason (Q-54) |
 
 ## Kept on purpose
 - The date and doctor lists open as bottom sheets, not inline (D-098).

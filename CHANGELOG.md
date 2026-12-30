@@ -6,6 +6,10 @@ follow SemVer 0.x until the first store release.
 ## [Unreleased]
 
 ### Changed
+- The sheets that open from a time follow the demo: «موعد #N» with the facts
+  list and the medical file, the cancel reason inside the same sheet (only for
+  an appointment still to come), «حجز بالتلفون» and «وقت مسكّر» with «فتح الوقت».
+  The loading word under the open, close and save buttons is gone.
 - Phone booking opens as a bottom sheet from a free start, not a full page
   (ADR 0021); its button says «حفظ».
 - Schedule follows the demo: a title with a sub line, fourteen day chips
