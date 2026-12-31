@@ -6,10 +6,14 @@ import 'package:urclinic_clinic_app/features/appointments/domain/entities/catalo
 import 'package:urclinic_clinic_app/features/doctors/presentation/shared/widgets/doctor_text.dart';
 import 'package:urclinic_clinic_app/features/offers/domain/entities/offer.dart';
 
-/// «٢٠٪» / "20%": the sign follows the interface (KB R31).
-String percentLabel(BuildContext context, int percent) => 'offers_percent'.tr(
-  namedArgs: {'n': AppFormat.of(context).number(percent)},
-);
+/// «٢٠٪» or «٧٫٥ د.ك», as the interface writes it.
+String discountLabel(
+  AppFormat format,
+  num discount, {
+  required bool isAmount,
+}) => isAmount
+    ? 'offers_amount'.tr(namedArgs: {'n': format.decimal(discount)})
+    : 'offers_percent'.tr(namedArgs: {'n': format.number(discount.toInt())});
 
 /// «١ – ٣١ ديسمبر ٢٠٢٦», «٢٩ نوفمبر – ١٥ يناير ٢٠٢٧» (canvas Offers,
 /// AdRequest): what the two ends share is said once, at the end.

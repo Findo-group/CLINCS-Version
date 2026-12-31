@@ -363,7 +363,14 @@ class TodayAppointmentRow extends StatelessWidget {
       period: format.period(a.at),
       name: a.patientName,
       detail: doctorLine(a, format),
-      note: note ?? (a.isPhone ? 'appt_phone_booking'.tr() : null),
+      note:
+          note ??
+          (a.isPhone
+              ? 'appt_phone_booking'.tr()
+              : switch (a.offer) {
+                  null => null,
+                  final offer => offerBadge(offer, format),
+                }),
       noteIsPhone: note == null && a.isPhone,
       statusLabel: label,
       statusTone: tone,

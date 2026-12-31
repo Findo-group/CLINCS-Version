@@ -36,14 +36,18 @@ class OfferFormPreview extends StatelessWidget {
     super.key,
     required this.title,
     required this.branchLabel,
-    required this.percent,
+    required this.discount,
+    required this.isAmount,
     required this.until,
   });
 
   /// The department, or the clinic's own text for «أخرى».
   final String title;
   final String branchLabel;
-  final int? percent;
+
+  /// Null or not above zero while nothing valid is typed.
+  final num? discount;
+  final bool isAmount;
   final DateTime? until;
 
   @override
@@ -72,7 +76,14 @@ class OfferFormPreview extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Text(
-                          percentLabel(context, percent ?? 0),
+                          discountLabel(
+                            AppFormat.of(context),
+                            switch (discount) {
+                              final value? when value > 0 => value,
+                              _ => 0,
+                            },
+                            isAmount: isAmount,
+                          ),
                           style: texts.title.copyWith(
                             color: colors.warning,
                             fontWeight: FontWeight.w700,

@@ -13,8 +13,11 @@ import 'package:urclinic_clinic_app/core/l10n/failure_l10n.dart';
 import 'package:urclinic_clinic_app/core/text/app_format.dart';
 import 'package:urclinic_clinic_app/core/text/bidi_isolate.dart';
 import 'package:urclinic_clinic_app/features/appointments/domain/entities/appointment.dart';
+import 'package:urclinic_clinic_app/features/branches/domain/entities/branch.dart';
+import 'package:urclinic_clinic_app/features/branches/presentation/cubit/branch_cubit.dart';
 import 'package:urclinic_clinic_app/features/today/presentation/cubit/appointment_actions.dart';
 import 'package:urclinic_clinic_app/features/today/presentation/cubit/today_cubit.dart';
+import 'package:urclinic_clinic_app/features/today/presentation/widgets/appointment_text.dart';
 
 /// What closed the details sheet.
 enum AppointmentSheetResult {
@@ -45,6 +48,13 @@ Future<void> openAppointment(
 }) async {
   final cubit = actions ?? context.read<TodayCubit>();
   final format = AppFormat.of(context);
+  final branchName = context
+      .read<BranchCubit>()
+      .state
+      .branches
+      .where((branch) => branch.id == appointment.branchId)
+      .firstOrNull
+      ?.name;
   final result = await showAppSheet<AppointmentSheetResult>(
     context: context,
     title: appointment.isPhone
@@ -60,6 +70,7 @@ Future<void> openAppointment(
         appointment: appointment,
         now: now,
         showActions: showActions,
+        branchName: branchName,
       ),
     ),
   );
@@ -91,12 +102,14 @@ class AppointmentDetails extends StatefulWidget {
     required this.appointment,
     required this.now,
     this.showActions = true,
+    this.branchName,
     super.key,
   });
 
   final Appointment appointment;
   final DateTime now;
   final bool showActions;
+  final LocalizedName? branchName;
 
   @override
   State<AppointmentDetails> createState() => _AppointmentDetailsState();
@@ -175,10 +188,24 @@ class _AppointmentDetailsState extends State<AppointmentDetails> {
             ),
             ('appt_phone'.tr(), a.phone == null ? '—' : format.phone(a.phone!)),
             if (!a.isPhone) ('appt_doctor'.tr(), appointmentDoctor(a, format)),
-            if (a.speciality.of(format.languageCode).isNotEmpty)
-              ('appt_speciality'.tr(), a.speciality.of(format.languageCode)),
             ('appt_when_label'.tr(), appointmentWhen(a, format)),
+            if (widget.branchName case final branch?)
+              (
+                'appt_branch'.tr(),
+                BidiIsolate.auto(branch.of(format.languageCode)),
+              ),
+            if (a.speciality.of(format.languageCode).isNotEmpty)
+              ('appt_department'.tr(), a.speciality.of(format.languageCode)),
+            if (a.offer case final offer?)
+              ('appt_offer_services'.tr(), _offerServices(offer, format)),
           ],
+          discount: switch (a.offer) {
+            null => null,
+            final offer => switch (offerValue(offer, format)) {
+              null => null,
+              final value => ('appt_offer_discount'.tr(), value),
+            },
+          },
         ),
         if (!a.isPhone) _MedicalFile(appointment: a),
         if (a.status == AppointmentStatus.cancelled)
@@ -308,6 +335,15 @@ class _AppointmentDetailsState extends State<AppointmentDetails> {
   }
 }
 
+/// The services the offer covers, or the clinic's own words when it has
+/// none.
+String _offerServices(BookedOffer offer, AppFormat format) {
+  final names = offer.services.isEmpty ? [offer.title] : offer.services;
+  return format.list([
+    for (final name in names) BidiIsolate.auto(name.of(format.languageCode)),
+  ]);
+}
+
 /// «د. سارة العنزي» for the facts list.
 String appointmentDoctor(Appointment a, AppFormat format) =>
     'sched_doctor_name'.tr(
@@ -318,42 +354,48 @@ String appointmentDoctor(Appointment a, AppFormat format) =>
 
 /// The demo's `kv` grid: a muted label, then the value in bold.
 class _Facts extends StatelessWidget {
-  const _Facts({required this.rows});
+  const _Facts({required this.rows, this.discount});
 
   final List<(String, String)> rows;
+
+  /// The offer's discount, the last row, in green.
+  final (String, String)? discount;
 
   @override
   Widget build(BuildContext context) {
     final texts = context.texts;
     final colors = context.colors;
+    TableRow row(String label, String value, {Color? color}) => TableRow(
+      children: [
+        Padding(
+          padding: const EdgeInsetsDirectional.only(
+            end: AppSpacing.s14,
+            bottom: AppSpacing.s8,
+          ),
+          child: Text(
+            label,
+            style: texts.body.copyWith(color: color ?? colors.muted),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsetsDirectional.only(bottom: AppSpacing.s8),
+          child: Text(
+            value,
+            style: texts.body.copyWith(
+              color: color,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
+    );
     return Table(
       columnWidths: const {0: IntrinsicColumnWidth(), 1: FlexColumnWidth()},
       defaultVerticalAlignment: TableCellVerticalAlignment.top,
       children: [
-        for (final (label, value) in rows)
-          TableRow(
-            children: [
-              Padding(
-                padding: const EdgeInsetsDirectional.only(
-                  end: AppSpacing.s14,
-                  bottom: AppSpacing.s8,
-                ),
-                child: Text(
-                  label,
-                  style: texts.body.copyWith(color: colors.muted),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsetsDirectional.only(
-                  bottom: AppSpacing.s8,
-                ),
-                child: Text(
-                  value,
-                  style: texts.body.copyWith(fontWeight: FontWeight.w600),
-                ),
-              ),
-            ],
-          ),
+        for (final (label, value) in rows) row(label, value),
+        if (discount case (final label, final value)?)
+          row(label, value, color: colors.success),
       ],
     );
   }

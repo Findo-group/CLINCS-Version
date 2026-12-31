@@ -25,8 +25,9 @@ appointments whose `day` is today in Kuwait (R2) for the selected branch.
 | `patient.medical[]` | `answers` | |
 | `patient.reports[]` | `reports` | kind from the file name (Q-5) |
 | `cancellation.reason` | `cancelReason` | |
+| `offer` | `offer` | the copy taken at booking; an `amount` discount shows in KD (ADR 0024) |
 | — | `source` | always `app` (Q-1) |
-| `patient.id` | `patientId` | identifies a person in the Patients directory |
+| `patient.id` + `isSelf` | `patientId` | identifies a person in the Patients directory; holders and dependants are numbered apart |
 | — | `holderName`, `holderRelation` | not sent (Q-4) |
 | `blocked[]` of today | `closedSlots` | one item = one closed time (Q-6) |
 

@@ -18,6 +18,7 @@ final class AppFormat {
   bool get _isArabic => languageCode == 'ar';
 
   static const _arabicZero = 0x0660;
+  static const _arabicDecimalPoint = 0x066B;
 
   /// Digits in the interface language.
   String number(Object value) {
@@ -27,6 +28,14 @@ final class AppFormat {
       RegExp('[0-9]'),
       (m) => String.fromCharCode(_arabicZero + int.parse(m[0]!)),
     );
+  }
+
+  /// A decimal amount: «٧٫٥» in Arabic, without a trailing «.0».
+  String decimal(num value) {
+    final text = number(value == value.truncate() ? value.truncate() : value);
+    return _isArabic
+        ? text.replaceAll('.', String.fromCharCode(_arabicDecimalPoint))
+        : text;
   }
 
   /// "Sunday 1 November" / its Arabic form, with optional weekday and year.

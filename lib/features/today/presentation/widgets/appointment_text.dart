@@ -41,13 +41,35 @@ String doctorLine(Appointment a, AppFormat format) => 'appt_doctor_line'.tr(
   },
 );
 
+/// The discount of an offer, «٢٠٪» or «٧٫٥ د.ك»; null when the server
+/// sent no figure.
+String? offerValue(BookedOffer offer, AppFormat format) {
+  if (offer.percent case final percent?) {
+    return 'offers_percent'.tr(namedArgs: {'n': format.number(percent)});
+  }
+  if (offer.amount case final amount?) {
+    return 'offers_amount'.tr(namedArgs: {'n': format.decimal(amount)});
+  }
+  return null;
+}
+
+/// «عرض ٢٠٪» beside a booking made with an offer, as on the clinic website.
+String offerBadge(BookedOffer offer, AppFormat format) => 'appt_offer_badge'
+    .tr(namedArgs: {'value': offerValue(offer, format) ?? ''})
+    .trim();
+
 /// One sentence for screen readers: time, name, doctor, status (plan §12).
-String appointmentLabel(Appointment a, DateTime now, AppFormat format) =>
-    'appt_row_label'.tr(
-      namedArgs: {
-        'time': format.time(a.at),
-        'name': a.patientName,
-        'doctor': doctorLine(a, format),
-        'status': appointmentStatus(a, now).$1,
-      },
-    );
+String appointmentLabel(Appointment a, DateTime now, AppFormat format) {
+  final label = 'appt_row_label'.tr(
+    namedArgs: {
+      'time': format.time(a.at),
+      'name': a.patientName,
+      'doctor': doctorLine(a, format),
+      'status': appointmentStatus(a, now).$1,
+    },
+  );
+  final offer = a.offer;
+  return offer == null
+      ? label
+      : format.list([label, offerBadge(offer, format)]);
+}

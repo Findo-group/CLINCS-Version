@@ -14,6 +14,7 @@ import 'package:urclinic_clinic_app/features/offers/domain/services/ad_check.dar
 import 'package:urclinic_clinic_app/features/offers/domain/services/offer_check.dart';
 import 'package:urclinic_clinic_app/features/offers/presentation/ads/cubit/ads_cubit.dart';
 import 'package:urclinic_clinic_app/features/offers/presentation/offer_form/cubit/offer_form_cubit.dart';
+import 'package:urclinic_clinic_app/features/offers/presentation/offer_form/cubit/offer_form_state.dart';
 import 'package:urclinic_clinic_app/features/offers/presentation/offers/cubit/offers_cubit.dart';
 
 import '../../helpers/disk_asset_bundle.dart';
@@ -52,7 +53,7 @@ void main() {
   group('offer status', () {
     Offer offer(DateTime from, DateTime to, {bool paused = false}) => Offer(
       id: 'o',
-      percent: 10,
+      discount: 10,
       from: from,
       to: to,
       text: 'x',
@@ -91,7 +92,7 @@ void main() {
   test('the admin stop wins over the clinic pause', () {
     final stopped = Offer(
       id: 'o',
-      percent: 10,
+      discount: 10,
       from: today,
       to: DateTime(2026, 12, 9),
       paused: true,
@@ -109,6 +110,24 @@ void main() {
     expect(form.state.to, isNull);
   });
 
+  test('an amount is above zero with three decimals at most', () {
+    Map<String, String> gaps(num? discount) => offerGaps(
+      discount: discount,
+      isAmount: true,
+      other: true,
+      specialityId: null,
+      serviceIds: const [],
+      text: 'x',
+      from: DateTime(2027),
+      to: DateTime(2027, 2),
+    );
+    expect(gaps(7.5), isEmpty);
+    expect(gaps(0)[OfferField.percent], OfferGap.range);
+    expect(gaps(10000)[OfferField.percent], OfferGap.range);
+    final typed = const OfferFormState(isAmount: true, percent: '1.2345');
+    expect(typed.discountValue, -1);
+  });
+
   group('offerGaps', () {
     Map<String, String> gaps({
       int? percent = 20,
@@ -119,7 +138,7 @@ void main() {
       DateTime? from,
       DateTime? to,
     }) => offerGaps(
-      percent: percent,
+      discount: percent,
       other: other,
       specialityId: speciality,
       serviceIds: services,

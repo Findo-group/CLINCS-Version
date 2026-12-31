@@ -58,6 +58,19 @@ void main() {
     expect(a.copyWith(status: AppointmentStatus.attended).patientId, '42');
   });
 
+  test('a dependant and a holder with one id are two people', () {
+    String? idOf(bool isSelf) => parse({
+      ...minimal,
+      'patient': {
+        'id': 1,
+        'isSelf': isSelf,
+        'name': {'en': 'Sara'},
+      },
+    }).patientId;
+
+    expect(idOf(true), isNot(idOf(false)));
+  });
+
   test('a report without an extension has no kind (Q-5)', () {
     final a = parse({
       ...minimal,
@@ -70,6 +83,64 @@ void main() {
       },
     });
     expect(a.reports.map((r) => r.kind), ['', 'JPG']);
+  });
+
+  group('the booked offer', () {
+    const offer = {
+      'id': 1,
+      'discountType': 'percent',
+      'discount': 20,
+      'text': null,
+      'from': '2026-12-26',
+      'to': '2027-01-25',
+      'speciality': {
+        'id': 1,
+        'name': {'ar': 'تقويم الأسنان', 'en': 'Orthodontics'},
+      },
+      'services': [
+        {
+          'id': 1,
+          'name': {'ar': 'تقويم شفاف', 'en': 'Clear aligners'},
+        },
+      ],
+    };
+
+    test('is read with its speciality, services and dates', () {
+      final a = parse({...minimal, 'offer': offer});
+      expect(a.offer!.percent, 20);
+      expect(a.offer!.title.en, 'Orthodontics');
+      expect(a.offer!.services.single.en, 'Clear aligners');
+      expect(a.offer!.to, DateTime(2027, 1, 25));
+      expect(a.copyWith(status: AppointmentStatus.attended).offer, a.offer);
+    });
+
+    test('in the clinic words has them as its title', () {
+      final a = parse({
+        ...minimal,
+        'offer': {
+          ...offer,
+          'speciality': null,
+          'text': 'فحص',
+          'services': <Object?>[],
+        },
+      });
+      expect(a.offer!.title.ar, 'فحص');
+    });
+
+    test('as an amount keeps the dinars', () {
+      final a = parse({
+        ...minimal,
+        'offer': {...offer, 'discountType': 'amount', 'discount': 7.5},
+      });
+      expect(a.offer!.amount, 7.5);
+      expect(a.offer!.percent, isNull);
+    });
+
+    test('missing or unreadable leaves the appointment without one', () {
+      expect(parse(minimal).offer, isNull);
+      expect(parse({...minimal, 'offer': null}).offer, isNull);
+      expect(parse({...minimal, 'offer': <String, Object?>{}}).offer, isNull);
+    });
   });
 
   test('every status reads back to the value it is sent as', () {

@@ -9,6 +9,7 @@ import 'package:urclinic_clinic_app/core/text/bidi_isolate.dart';
 import 'package:urclinic_clinic_app/features/all_appointments/presentation/cubit/all_appointments_state.dart';
 import 'package:urclinic_clinic_app/features/all_appointments/presentation/widgets/all_appointments_parts.dart';
 import 'package:urclinic_clinic_app/features/appointments/domain/entities/appointment.dart';
+import 'package:urclinic_clinic_app/features/today/presentation/widgets/appointment_text.dart';
 
 /// The range as a list (canvas AllAppointments, «من – إلى»): a card per
 /// day, a row per appointment with its time, the patient, the doctor and
@@ -141,6 +142,11 @@ class _RangeRow extends StatelessWidget {
                   ),
                   style: texts.caption.copyWith(color: colors.muted),
                 ),
+                if (a.offer case final offer?)
+                  StatusBadge(
+                    label: offerBadge(offer, format),
+                    tone: StatusTone.info,
+                  ),
               ],
             ),
           ),

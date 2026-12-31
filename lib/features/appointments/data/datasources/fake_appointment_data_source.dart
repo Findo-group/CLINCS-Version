@@ -236,6 +236,23 @@ final class FakeAppointmentDataSource
     return h * 60 + m;
   }
 
+  BookedOffer? _offer(Map<String, Object?>? json) {
+    if (json == null) return null;
+    LocalizedName name(Object? value) =>
+        LocalizedName(ar: value! as String, en: value as String);
+    return BookedOffer(
+      title: name(json['title']),
+      percent: json['percent'] as int?,
+      amount: json['amount'] as num?,
+      services: [
+        for (final s in (json['services'] as List<Object?>?) ?? const [])
+          name(s),
+      ],
+      from: DateTime.parse(json['from']! as String),
+      to: DateTime.parse(json['to']! as String),
+    );
+  }
+
   Appointment _appointment(
     String branchId,
     Map<String, Object?> json,
@@ -265,6 +282,7 @@ final class FakeAppointmentDataSource
       holderName: json['holder_name'] as String?,
       holderRelation: json['holder_relation'] as String?,
       phone: json['phone'] as String?,
+      offer: _offer(json['offer'] as Map<String, Object?>?),
       doctorId: doctorId,
       // The mock carries Arabic names only (STATUS D-034).
       doctorName: switch (json['doctor_name']) {

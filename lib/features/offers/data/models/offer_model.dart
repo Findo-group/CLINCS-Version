@@ -6,7 +6,7 @@ abstract final class OfferModel {
     if (row
         case {
               'id': final int id,
-              'discount': final int discount,
+              'discount': final num discount,
               'from': final String from,
               'to': final String to,
               'serviceIds': final List<Object?> services,
@@ -22,7 +22,8 @@ abstract final class OfferModel {
       final reason = fields['adminReason'];
       return Offer(
         id: id.toString(),
-        percent: discount,
+        discount: discount,
+        isAmount: fields['discountType'] == 'amount',
         from: dateOnly(start),
         to: dateOnly(end),
         specialityId: speciality is int ? speciality.toString() : null,
@@ -41,7 +42,8 @@ abstract final class OfferModel {
   }
 
   static Map<String, Object?> toApi(Offer offer) => {
-    'discount': offer.percent,
+    'discountType': offer.isAmount ? 'amount' : 'percent',
+    'discount': offer.discount,
     'serviceIds': offer.serviceIds.map(int.parse).toList(),
     'from': _apiDate(offer.from),
     'to': _apiDate(offer.to),

@@ -5,6 +5,13 @@
         {
           "id": "a-1029",
           "number": 1029,
+          "offer": {
+            "title": "تقويم الأسنان",
+            "percent": 20,
+            "services": ["تقويم شفاف"],
+            "from": "2026-12-26",
+            "to": "2027-01-25"
+          },
           "offset_minutes": -180,
           "status": "attended",
           "patient_name": "عبدالرحمن الشمري",

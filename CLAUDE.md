@@ -19,7 +19,7 @@ in code.
 ## Never
 
 - Invent features, business rules, copy or backend contracts.
-- Add amounts/currency (R6), packages (R7, R9), roles (R30), a country clock or
+- Add amounts/currency (R6; an offer's discount is the one exception, ADR 0024), packages (R7, R9), roles (R30), a country clock or
   past emergencies (R56, R75), or appointment durations (R22).
 - Push, merge, or open a PR without asking the owner.
 - Delete or rename files outside the current change without approval.
