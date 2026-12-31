@@ -58,6 +58,19 @@ void main() {
     expect(a.copyWith(status: AppointmentStatus.attended).patientId, '42');
   });
 
+  test('a dependant and a holder with one id are two people', () {
+    String? idOf(bool isSelf) => parse({
+      ...minimal,
+      'patient': {
+        'id': 1,
+        'isSelf': isSelf,
+        'name': {'en': 'Sara'},
+      },
+    }).patientId;
+
+    expect(idOf(true), isNot(idOf(false)));
+  });
+
   test('a report without an extension has no kind (Q-5)', () {
     final a = parse({
       ...minimal,

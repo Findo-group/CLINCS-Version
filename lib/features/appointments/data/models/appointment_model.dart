@@ -43,10 +43,7 @@ abstract final class AppointmentModel {
           {'en': final String en} => en.trim(),
           _ => '',
         },
-        patientId: switch (patient['id']) {
-          final int id when id > 0 => id.toString(),
-          _ => null,
-        },
+        patientId: _patientKey(patient),
         doctorId: doctorId?.toString(),
         doctorName: doctors[doctorId] ?? _none,
         speciality: specialities[(branchId, row['specialityId'])] ?? _none,
@@ -158,6 +155,15 @@ abstract final class AppointmentModel {
     'cancelled' => AppointmentStatus.cancelled,
     _ => throw const FormatException('Invalid appointment status'),
   };
+
+  /// Holders and dependants are numbered apart by the server, so the id
+  /// alone would merge two people.
+  static String? _patientKey(Map<String, Object?> patient) =>
+      switch (patient['id']) {
+        final int id when id > 0 =>
+          patient['isSelf'] == false ? 'dependant:$id' : '$id',
+        _ => null,
+      };
 
   /// Null for no offer, or one the app cannot read: the appointment still
   /// loads.

@@ -5,6 +5,10 @@ follow SemVer 0.x until the first store release.
 
 ## [Unreleased]
 
+### Fixed (patients)
+- A family member no longer merges with an account holder who has the same
+  number in the patients list.
+
 ### Added (appointments)
 - An appointment booked with an offer shows it: a badge in the lists and
   booking notifications, and the offer's services and discount in the
