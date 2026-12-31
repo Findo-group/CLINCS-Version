@@ -34,6 +34,36 @@ final class MedicalReport extends Equatable {
   List<Object?> get props => [title, kind];
 }
 
+/// The offer an appointment was booked with: a copy the server takes at
+/// booking time, so later edits to the offer do not change it.
+final class BookedOffer extends Equatable {
+  const BookedOffer({
+    required this.title,
+    required this.from,
+    required this.to,
+    this.percent,
+    this.amount,
+    this.services = const [],
+  });
+
+  /// The speciality's name, or the clinic's own words.
+  final LocalizedName title;
+
+  /// Set for a percentage discount.
+  final int? percent;
+
+  /// Set for a discount in Kuwaiti dinars (ADR 0024).
+  final num? amount;
+
+  /// What the discount covers; empty for the clinic's own words.
+  final List<LocalizedName> services;
+  final DateTime from;
+  final DateTime to;
+
+  @override
+  List<Object?> get props => [title, percent, amount, services, from, to];
+}
+
 final class Appointment extends Equatable {
   const Appointment({
     required this.id,
@@ -56,6 +86,7 @@ final class Appointment extends Equatable {
     this.answers = const [],
     this.reports = const [],
     this.cancelReason,
+    this.offer,
     this.version,
   });
 
@@ -99,6 +130,9 @@ final class Appointment extends Equatable {
   final List<MedicalAnswer> answers;
   final List<MedicalReport> reports;
   final String? cancelReason;
+
+  /// Null when booked without an offer.
+  final BookedOffer? offer;
 
   /// The server's opaque revision, sent back when attendance changes.
   final String? version;
@@ -145,6 +179,7 @@ final class Appointment extends Equatable {
     answers: answers,
     reports: reports,
     cancelReason: cancelReason ?? this.cancelReason,
+    offer: offer,
     version: version ?? this.version,
   );
 
@@ -170,6 +205,7 @@ final class Appointment extends Equatable {
     answers,
     reports,
     cancelReason,
+    offer,
     version,
   ];
 }

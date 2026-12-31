@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:urclinic_clinic_app/features/appointments/domain/entities/appointment.dart';
 
 /// The notification types drawn in the canvas (NotificationsAppointments,
 /// NotificationsOther). Others wait for their design (STATUS D-019).
@@ -34,6 +35,7 @@ final class NotificationAppointment extends Equatable {
     this.phone,
     this.doctorName,
     this.speciality,
+    this.offer,
   });
 
   final int number;
@@ -46,6 +48,7 @@ final class NotificationAppointment extends Equatable {
   final String? phone;
   final String? doctorName;
   final String? speciality;
+  final BookedOffer? offer;
 
   @override
   List<Object?> get props => [
@@ -57,6 +60,7 @@ final class NotificationAppointment extends Equatable {
     phone,
     doctorName,
     speciality,
+    offer,
   ];
 }
 

@@ -88,6 +88,7 @@ abstract final class AppointmentModel {
           {'reason': final String reason} => reason,
           _ => null,
         },
+        offer: _offer(row['offer']),
         status: _status(status),
         version: row['updatedAt'] as String?,
       );
@@ -157,6 +158,46 @@ abstract final class AppointmentModel {
     'cancelled' => AppointmentStatus.cancelled,
     _ => throw const FormatException('Invalid appointment status'),
   };
+
+  /// Null for no offer, or one the app cannot read: the appointment still
+  /// loads.
+  static BookedOffer? _offer(Object? json) {
+    if (json
+        case final Map<String, Object?> offer &&
+            {'from': final String from, 'to': final String to}) {
+      final start = DateTime.tryParse(from);
+      final end = DateTime.tryParse(to);
+      final title = switch (offer) {
+        {'speciality': {'name': final Object? name}} => BranchModel.bilingual(
+          name,
+        ),
+        {'text': final String text} => LocalizedName(ar: text, en: text),
+        _ => null,
+      };
+      if (start == null || end == null || title == null) return null;
+      return BookedOffer(
+        title: title,
+        percent: switch (offer) {
+          {'discountType': 'amount'} => null,
+          {'discount': final num discount} => discount.toInt(),
+          _ => null,
+        },
+        amount: switch (offer) {
+          {'discountType': 'amount', 'discount': final num discount} =>
+            discount,
+          _ => null,
+        },
+        services: List.unmodifiable([
+          for (final service in _list(offer['services']))
+            if (service case {'name': final Object? name})
+              BranchModel.bilingual(name),
+        ]),
+        from: start,
+        to: end,
+      );
+    }
+    return null;
+  }
 
   // ASSUMPTION(api): Q-5, the file type is the name's extension.
   static String _kind(String name) {

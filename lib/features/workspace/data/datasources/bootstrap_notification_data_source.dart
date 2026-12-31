@@ -29,6 +29,7 @@ final class BootstrapNotificationDataSource
               // Arabic, as before the names became bilingual.
               doctorName: appointment.doctorName.ar,
               speciality: appointment.speciality.ar,
+              offer: appointment.offer,
             ),
           ),
     ];

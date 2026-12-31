@@ -5,6 +5,11 @@ follow SemVer 0.x until the first store release.
 
 ## [Unreleased]
 
+### Added (appointments)
+- An appointment booked with an offer shows it: a badge in the lists and
+  booking notifications, and the offer's services and discount in the
+  details, which now name the branch and the department too.
+
 ### Changed (offers and ads)
 - «العروض» follows the demo: the publish bar, a confirmation before delete,
   «موقوف من الإدارة», the demo's wording and a new patient preview card.

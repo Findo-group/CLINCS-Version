@@ -10,6 +10,7 @@ import 'package:urclinic_clinic_app/features/all_appointments/presentation/widge
 import 'package:urclinic_clinic_app/features/appointments/domain/entities/appointment.dart';
 import 'package:urclinic_clinic_app/features/appointments/domain/entities/schedule.dart';
 import 'package:urclinic_clinic_app/features/schedule/presentation/widgets/schedule_parts.dart';
+import 'package:urclinic_clinic_app/features/today/presentation/widgets/appointment_text.dart';
 
 /// «الحجوزات» (the demo's list for a start booked more than once).
 /// Resolves to the booking to open.
@@ -60,6 +61,7 @@ class TimeBookingsBody extends StatelessWidget {
         if (a.civilId != null)
           '${'appt_civil_id'.tr()} '
               '${BidiIsolate.ltr(format.number(a.civilId!))}',
+        if (a.offer case final offer?) offerBadge(offer, format),
       ],
     ]);
     return Column(

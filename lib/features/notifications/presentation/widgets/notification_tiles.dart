@@ -7,6 +7,7 @@ import 'package:urclinic_clinic_app/core/text/app_format.dart';
 import 'package:urclinic_clinic_app/core/text/relative_time.dart';
 import 'package:urclinic_clinic_app/features/notifications/domain/entities/clinic_notification.dart';
 import 'package:urclinic_clinic_app/features/notifications/presentation/widgets/notification_text.dart';
+import 'package:urclinic_clinic_app/features/today/presentation/widgets/appointment_text.dart';
 
 /// A new booking (canvas NotificationsAppointments): patient and time, who
 /// booked and how to reach them, the appointment, and the doctor. Unread
@@ -56,6 +57,7 @@ class AppointmentNotificationTile extends StatelessWidget {
             'speciality': a.speciality ?? '',
           },
         ),
+      if (a.offer case final offer?) offerBadge(offer, format),
     ];
     return _TileFrame(
       unread: unread,

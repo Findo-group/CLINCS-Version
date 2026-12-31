@@ -89,6 +89,11 @@ class AttendanceRow extends StatelessWidget {
                     doctorLine(a, format),
                     style: texts.caption.copyWith(color: colors.muted),
                   ),
+                  if (a.offer case final offer?)
+                    StatusBadge(
+                      label: offerBadge(offer, format),
+                      tone: StatusTone.info,
+                    ),
                 ],
               ),
               if (actions != null && actions.due)
