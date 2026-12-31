@@ -6,6 +6,7 @@ final class OfferFormState extends Equatable {
   const OfferFormState({
     this.offerId = '',
     this.percent = '',
+    this.isAmount = false,
     this.other = false,
     this.specialityId,
     this.serviceIds = const [],
@@ -21,8 +22,11 @@ final class OfferFormState extends Equatable {
   /// Empty for a new offer.
   final String offerId;
 
-  /// As typed, Latin digits.
+  /// The discount as typed, Latin digits and «.».
   final String percent;
+
+  /// The discount is in Kuwaiti dinars, not a percentage.
+  final bool isAmount;
 
   /// «أخرى (اكتب العرض بنفسك)»: the text replaces the services (R31).
   final bool other;
@@ -40,10 +44,16 @@ final class OfferFormState extends Equatable {
 
   bool get isNew => offerId.isEmpty;
 
-  int? get percentValue => int.tryParse(percent);
+  /// Null when empty; -1 for text that is not a discount of this type.
+  num? get discountValue {
+    if (percent.isEmpty) return null;
+    final valid = isAmount ? RegExp(r'^\d+(\.\d{1,3})?$') : RegExp(r'^\d+$');
+    return valid.hasMatch(percent) ? num.parse(percent) : -1;
+  }
 
   Map<String, String> get gaps => offerGaps(
-    percent: percentValue,
+    discount: discountValue,
+    isAmount: isAmount,
     other: other,
     specialityId: specialityId,
     serviceIds: serviceIds,
@@ -73,6 +83,7 @@ final class OfferFormState extends Equatable {
 
   OfferFormState copyWith({
     String? percent,
+    bool? isAmount,
     bool? other,
     String? specialityId,
     bool clearSpeciality = false,
@@ -87,6 +98,7 @@ final class OfferFormState extends Equatable {
   }) => OfferFormState(
     offerId: offerId,
     percent: percent ?? this.percent,
+    isAmount: isAmount ?? this.isAmount,
     other: other ?? this.other,
     specialityId: clearSpeciality ? null : specialityId ?? this.specialityId,
     serviceIds: serviceIds ?? this.serviceIds,
@@ -103,6 +115,7 @@ final class OfferFormState extends Equatable {
   List<Object?> get props => [
     offerId,
     percent,
+    isAmount,
     other,
     specialityId,
     serviceIds,

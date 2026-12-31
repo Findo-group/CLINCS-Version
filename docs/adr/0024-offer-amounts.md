@@ -11,5 +11,5 @@ An offer's discount shows as sent: a percentage or an amount in KD. R6 stands
 for everything else.
 
 ## Consequences
-Appointments show the amount. The «العروض» page still reads and writes
-percentages only until docs/OFFER_PLAN.md part B is built.
+Appointments and the «العروض» page show the amount, and the offer form
+writes either type.

@@ -8,6 +8,7 @@ import 'package:urclinic_clinic_app/core/design_system/widgets/app_text_field.da
 import 'package:urclinic_clinic_app/core/design_system/widgets/app_toast.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/header_layout.dart';
 import 'package:urclinic_clinic_app/core/design_system/widgets/nested_header.dart';
+import 'package:urclinic_clinic_app/core/design_system/widgets/segmented_control.dart';
 import 'package:urclinic_clinic_app/core/error/failure.dart';
 import 'package:urclinic_clinic_app/core/l10n/failure_l10n.dart';
 import 'package:urclinic_clinic_app/features/all_appointments/presentation/widgets/all_appointments_parts.dart';
@@ -113,13 +114,35 @@ class _OfferFormPageState extends State<OfferFormPage> {
                 children: [
                   OfferFormCard(
                     children: [
+                      // ASSUMPTION(design): no canvas panel draws the
+                      // choice of type (STATUS D-107).
+                      SegmentedControl<bool>(
+                        semanticLabel: 'offers_type_label'.tr(),
+                        options: [
+                          (false, 'offers_type_percent'.tr()),
+                          (true, 'offers_type_amount'.tr()),
+                        ],
+                        selected: state.isAmount,
+                        onChanged: (isAmount) {
+                          if (isAmount != state.isAmount) _percent.clear();
+                          _cubit.setAmount(isAmount);
+                        },
+                      ),
                       AppTextField(
-                        label: 'offers_percent_label'.tr(),
+                        label: state.isAmount
+                            ? 'offers_amount_label'.tr()
+                            : 'offers_percent_label'.tr(),
                         controller: _percent,
                         required: true,
-                        keyboardType: TextInputType.number,
-                        suffixText: 'offers_percent_sign'.tr(),
-                        hint: 'offers_percent_hint'.tr(),
+                        keyboardType: TextInputType.numberWithOptions(
+                          decimal: state.isAmount,
+                        ),
+                        suffixText: state.isAmount
+                            ? 'offers_amount_sign'.tr()
+                            : 'offers_percent_sign'.tr(),
+                        hint: state.isAmount
+                            ? 'offers_amount_hint'.tr()
+                            : 'offers_percent_hint'.tr(),
                         errorText: error(OfferField.percent),
                         onChanged: _cubit.setPercent,
                       ),
@@ -251,7 +274,8 @@ class _OfferFormPageState extends State<OfferFormPage> {
                             ? 'offers_speciality'.tr()
                             : localName(context, speciality.name),
                         branchLabel: widget.branchLabel,
-                        percent: state.percentValue,
+                        discount: state.discountValue,
+                        isAmount: state.isAmount,
                         until: state.to,
                       ),
                     ],

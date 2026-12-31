@@ -71,7 +71,7 @@ void main() {
 
   Offer customOffer() => Offer(
     id: '',
-    percent: 15,
+    discount: 15,
     from: DateTime(2027, 1, 21),
     to: DateTime(2027, 1, 31),
     text: 'Follow-up offer',
@@ -120,6 +120,7 @@ void main() {
           'POST',
           '/branches/1/offers',
           {
+            'discountType': 'percent',
             'discount': 15,
             'serviceIds': <int>[],
             'specialityId': null,
@@ -133,6 +134,7 @@ void main() {
           'PUT',
           '/branches/1/offers/3',
           {
+            'discountType': 'percent',
             'discount': 20,
             'serviceIds': [12],
             'specialityId': 9,

@@ -106,6 +106,7 @@ final class ApiOfferDataSource implements OfferRemoteDataSource {
   static ApiException _offerValidation(ApiException error) {
     const fields = {
       'discount': OfferField.percent,
+      'discountType': OfferField.percent,
       'specialityId': OfferField.speciality,
       'serviceIds': OfferField.services,
       'text': OfferField.text,

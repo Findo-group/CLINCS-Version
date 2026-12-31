@@ -18,7 +18,8 @@ class OfferFormCubit extends Cubit<OfferFormState> {
              ? OfferFormState(from: today)
              : OfferFormState(
                  offerId: offer.id,
-                 percent: '${offer.percent}',
+                 percent: '${offer.discount}'.replaceFirst(RegExp(r'\.0$'), ''),
+                 isAmount: offer.isAmount,
                  other: offer.isOther,
                  specialityId: offer.specialityId,
                  serviceIds: offer.serviceIds,
@@ -41,7 +42,15 @@ class OfferFormCubit extends Cubit<OfferFormState> {
       for (final c in value.runes)
         c >= _arabicZero && c <= _arabicZero + 9 ? 0x30 + c - _arabicZero : c,
     ]);
-    emit(state.copyWith(percent: latin.trim()));
+    // The Arabic decimal mark and the comma both mean «.».
+    final decimal = latin.replaceAll(RegExp('[,\u066B]'), '.');
+    emit(state.copyWith(percent: decimal.trim()));
+  }
+
+  /// Another type starts empty: «15» per cent is not 15 dinars.
+  void setAmount(bool isAmount) {
+    if (isAmount == state.isAmount) return;
+    emit(state.copyWith(isAmount: isAmount, percent: ''));
   }
 
   /// R32: the services belong to the speciality, so another one clears
@@ -85,7 +94,8 @@ class OfferFormCubit extends Cubit<OfferFormState> {
       branchId,
       Offer(
         id: s.offerId,
-        percent: s.percentValue!,
+        discount: s.discountValue!,
+        isAmount: s.isAmount,
         specialityId: s.other ? null : s.specialityId,
         serviceIds: s.other ? const [] : s.serviceIds,
         text: s.other ? s.text.trim() : null,

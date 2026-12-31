@@ -48,7 +48,7 @@ String? offerValue(BookedOffer offer, AppFormat format) {
     return 'offers_percent'.tr(namedArgs: {'n': format.number(percent)});
   }
   if (offer.amount case final amount?) {
-    return 'appt_offer_amount'.tr(namedArgs: {'n': format.decimal(amount)});
+    return 'offers_amount'.tr(namedArgs: {'n': format.decimal(amount)});
   }
   return null;
 }

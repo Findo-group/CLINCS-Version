@@ -5,6 +5,10 @@ follow SemVer 0.x until the first store release.
 
 ## [Unreleased]
 
+### Added (offers)
+- An offer may be a percentage or an amount in KD. Amounts no longer drop out
+  of the list or show as a percentage.
+
 ### Fixed (patients)
 - A family member no longer merges with an account holder who has the same
   number in the patients list.

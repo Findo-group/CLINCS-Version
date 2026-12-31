@@ -9,9 +9,10 @@ enum OfferStatus { active, later, paused, stopped, expired }
 final class Offer extends Equatable {
   const Offer({
     required this.id,
-    required this.percent,
+    required this.discount,
     required this.from,
     required this.to,
+    this.isAmount = false,
     this.specialityId,
     this.serviceIds = const [],
     this.text,
@@ -22,8 +23,9 @@ final class Offer extends Equatable {
 
   final String id;
 
-  /// 1 to 100.
-  final int percent;
+  /// 1 to 100, or Kuwaiti dinars when [isAmount] (ADR 0024).
+  final num discount;
+  final bool isAmount;
 
   /// Null with [text]: «أخرى (اكتب العرض بنفسك)».
   final String? specialityId;
@@ -56,7 +58,8 @@ final class Offer extends Equatable {
 
   Offer copyWith({String? id, bool? paused, int? booked}) => Offer(
     id: id ?? this.id,
-    percent: percent,
+    discount: discount,
+    isAmount: isAmount,
     specialityId: specialityId,
     serviceIds: serviceIds,
     text: text,
@@ -70,7 +73,8 @@ final class Offer extends Equatable {
   @override
   List<Object?> get props => [
     id,
-    percent,
+    discount,
+    isAmount,
     specialityId,
     serviceIds,
     text,

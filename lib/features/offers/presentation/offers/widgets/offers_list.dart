@@ -139,7 +139,14 @@ class _OfferCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: AppSpacing.s12,
                 children: [
-                  _PercentBadge(percent: offer.percent, muted: expired),
+                  _DiscountBadge(
+                    label: discountLabel(
+                      AppFormat.of(context),
+                      offer.discount,
+                      isAmount: offer.isAmount,
+                    ),
+                    muted: expired,
+                  ),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -223,11 +230,11 @@ class _OfferCard extends StatelessWidget {
   }
 }
 
-/// «٢٠٪ خصم» in a 60 square (canvas Offers); grey once ended.
-class _PercentBadge extends StatelessWidget {
-  const _PercentBadge({required this.percent, required this.muted});
+/// «٢٠٪ خصم» or «٥ د.ك خصم» in a 60 square (canvas Offers); grey once ended.
+class _DiscountBadge extends StatelessWidget {
+  const _DiscountBadge({required this.label, required this.muted});
 
-  final int percent;
+  final String label;
   final bool muted;
 
   @override
@@ -249,7 +256,7 @@ class _PercentBadge extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                percentLabel(context, percent),
+                label,
                 style: context.texts.title.copyWith(
                   color: ink,
                   fontWeight: FontWeight.w700,

@@ -19,10 +19,14 @@ abstract final class OfferGap {
 /// R31: the offer text is at most this long.
 const offerTextLimit = 60;
 
+/// The largest amount the server takes, in Kuwaiti dinars.
+const offerAmountLimit = 9999.999;
+
 /// What keeps an offer from saving (R31, R32), field → code, top to
 /// bottom. [other] is «أخرى (اكتب العرض بنفسك)»; whitespace is empty.
 Map<String, String> offerGaps({
-  required int? percent,
+  required num? discount,
+  bool isAmount = false,
   required bool other,
   required String? specialityId,
   required List<String> serviceIds,
@@ -31,9 +35,11 @@ Map<String, String> offerGaps({
   required DateTime? to,
 }) {
   final gaps = <String, String>{};
-  if (percent == null) {
+  if (discount == null) {
     gaps[OfferField.percent] = OfferGap.required;
-  } else if (percent < 1 || percent > 100) {
+  } else if (isAmount
+      ? discount <= 0 || discount > offerAmountLimit
+      : discount < 1 || discount > 100 || discount != discount.truncate()) {
     gaps[OfferField.percent] = OfferGap.range;
   }
   if (other) {

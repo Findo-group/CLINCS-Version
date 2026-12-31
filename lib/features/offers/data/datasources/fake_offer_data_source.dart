@@ -74,7 +74,8 @@ final class FakeOfferDataSource implements OfferRemoteDataSource {
   Future<Offer> save(String branchId, Offer offer) async {
     final offers = await _branch(branchId);
     final gaps = offerGaps(
-      percent: offer.percent,
+      discount: offer.discount,
+      isAmount: offer.isAmount,
       other: offer.isOther,
       specialityId: offer.specialityId,
       serviceIds: offer.serviceIds,
@@ -94,7 +95,8 @@ final class FakeOfferDataSource implements OfferRemoteDataSource {
     final index = offers.indexWhere((o) => o.id == offer.id);
     final saved = Offer(
       id: offer.id.isEmpty ? 'o-new-${++_next}' : offer.id,
-      percent: offer.percent,
+      discount: offer.discount,
+      isAmount: offer.isAmount,
       specialityId: offer.specialityId,
       serviceIds: offer.serviceIds,
       text: offer.text?.trim(),
@@ -192,7 +194,8 @@ final class FakeOfferDataSource implements OfferRemoteDataSource {
 
   static Offer _offer(Map<String, Object?> o) => Offer(
     id: o['id']! as String,
-    percent: o['percent']! as int,
+    discount: (o['amount'] ?? o['percent'])! as num,
+    isAmount: o['amount'] != null,
     specialityId: o['speciality'] as String?,
     serviceIds: [
       for (final s in (o['services'] as List<Object?>?) ?? const [])
